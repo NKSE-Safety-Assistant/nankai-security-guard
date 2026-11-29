@@ -8,7 +8,7 @@
   let openRequest = 0;
   document.body.classList.add('task-table-workspace');
   const head = panel.querySelector('.admin-v2-section-head');
-  head.innerHTML = '<div><h2>全部学习任务 <span id="taskTotal"></span></h2><p>按主题和状态查找任务，查看配置与完成记录。</p></div><button class="admin-v2-secondary" type="button" id="refreshTasks">刷新列表</button>';
+  head.innerHTML = '<div><h2>全部学习任务 <span id="taskTotal"></span></h2><p>按主题和状态查找任务，查看和调整任务配置。</p></div>';
   const toolbar = document.createElement('div'); toolbar.className = 'task-table-toolbar';
   toolbar.innerHTML = '<div class="task-state-tabs" role="group" aria-label="筛选任务状态"><button type="button" data-task-filter="all" aria-pressed="true">全部</button><button type="button" data-task-filter="active" aria-pressed="false">进行中</button><button type="button" data-task-filter="paused" aria-pressed="false">已暂停</button><button type="button" data-task-filter="closed" aria-pressed="false">已结束</button></div><label class="task-search"><span>搜索任务</span><input type="search" id="taskTableSearch" placeholder="任务名称、主题或适用年级" /></label>';
   list.before(toolbar);
@@ -43,7 +43,6 @@
   };
   toolbar.addEventListener('click', event => { const button = event.target.closest('[data-task-filter]'); if (button) { filters.status = button.dataset.taskFilter; renderTable(); } });
   document.querySelector('#taskTableSearch').addEventListener('input', event => { filters.query = event.target.value.trim().toLowerCase(); renderTable(); });
-  document.querySelector('#refreshTasks').addEventListener('click', async event => { const button = event.currentTarget; button.disabled = true; button.textContent = '刷新中…'; try { await loadOverview(state.task?.id || ''); } finally { button.disabled = false; button.textContent = '刷新列表'; } });
   const scrim = document.createElement('div'); scrim.className = 'task-drawer-scrim'; scrim.hidden = true; document.body.append(scrim);
   detail.classList.add('task-detail-drawer'); detail.setAttribute('role','dialog'); detail.setAttribute('aria-modal','true'); detail.setAttribute('aria-labelledby','taskDrawerHeading'); detail.hidden = true;
   const drawerHead = document.createElement('div'); drawerHead.className = 'task-drawer-heading'; drawerHead.innerHTML = '<h2 id="taskDrawerHeading">任务详情</h2><button type="button" id="closeTaskDrawer" aria-label="关闭任务详情">关闭</button>'; detail.prepend(drawerHead);
@@ -68,7 +67,9 @@
   const grid = document.querySelector('#taskForm .admin-v2-form-grid');
   const labels = [...grid.children]; grid.replaceChildren();
   const groups = [['基本信息',[labels[0],labels[1]]],['答题规则',[labels[2],labels[3]]],['有效时间',[labels[4],labels[5]]]];
-  groups.forEach(([title, fields]) => { const fieldset = document.createElement('fieldset'); fieldset.className = 'task-form-group'; const legend = document.createElement('legend'); legend.textContent = title; const row = document.createElement('div'); row.className = 'task-form-fields'; fields.forEach(field => row.append(field)); fieldset.append(legend,row); grid.append(fieldset); });
+  groups.forEach(([title, fields]) => { const fieldset = document.createElement('fieldset'); fieldset.className = 'task-form-group' + (title === '有效时间' ? ' task-form-time' : title === '基本信息' ? ' task-form-basic' : ''); const legend = document.createElement('legend'); legend.textContent = title; const row = document.createElement('div'); row.className = 'task-form-fields'; fields.forEach(field => row.append(field)); fieldset.append(legend,row); grid.append(fieldset); });
+  const timeGroup = grid.querySelector('.task-form-time'); const scopeGroup = document.querySelector('#taskForm > .admin-v2-fieldset');
+  if (timeGroup && scopeGroup) { const layout = document.createElement('div'); layout.className = 'task-schedule-scope-layout'; grid.after(layout); layout.append(timeGroup, scopeGroup); }
   const expected = document.querySelector('#taskForm [name="expectedCount"]'); const hint = document.createElement('small'); hint.textContent = '填 0 表示不设目标人数，统计将显示实际完成人数。'; expected.after(hint);
   renderTable(); renderAnalyticsTaskList();
 })();

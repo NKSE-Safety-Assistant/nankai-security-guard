@@ -4,20 +4,22 @@ const crypto = require("crypto");
 const { spawnSync } = require("child_process");
 
 const root = __dirname;
-const envPath = path.join(root, ".env");
+const envPaths = [path.join(root, ".env"), path.join(root, "..", ".env")];
 
 function loadLocalEnv() {
-  if (!fs.existsSync(envPath)) return;
-  const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const match = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/);
-    if (!match) continue;
-    const key = match[1];
-    let value = match[2].trim();
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
-    if (!Object.prototype.hasOwnProperty.call(process.env, key)) process.env[key] = value;
+  for (const envPath of envPaths) {
+    if (!fs.existsSync(envPath)) continue;
+    const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const match = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/);
+      if (!match) continue;
+      const key = match[1];
+      let value = match[2].trim();
+      if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
+      if (!Object.prototype.hasOwnProperty.call(process.env, key)) process.env[key] = value;
+    }
   }
 }
 
@@ -285,12 +287,26 @@ function initMysqlSchema() {
       KEY idx_notification_target (target_role, created_at),
       KEY idx_notification_status (status)
     ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CREATE TABLE IF NOT EXISTS student_notifications (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      student_feishu_user_id VARCHAR(128) NOT NULL,
+      task_id VARCHAR(64) NOT NULL DEFAULT '',
+      title VARCHAR(255) NOT NULL,
+      message TEXT NOT NULL,
+      status VARCHAR(32) NOT NULL DEFAULT 'unread',
+      created_at DATETIME NOT NULL,
+      read_at DATETIME NULL,
+      KEY idx_student_notification_user (student_feishu_user_id, created_at),
+      KEY idx_student_notification_task (task_id)
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
   `);
   ensureMysqlColumn("admin_users", "username", "VARCHAR(64) NULL AFTER feishu_user_id");
   ensureMysqlColumn("quiz_questions", "answer_json", "TEXT NULL");
   ensureMysqlColumn("quiz_attempt_answers", "selected_answers_json", "TEXT NULL");
   ensureMysqlColumn("quiz_attempt_answers", "correct_answers_json", "TEXT NULL");
   ensureMysqlColumn("admin_users", "password_hash", "VARCHAR(255) NULL AFTER username");
+  ensureMysqlColumn("student_profiles", "college", "VARCHAR(128) NOT NULL DEFAULT '' AFTER name");
+  ensureMysqlColumn("student_profiles", "major", "VARCHAR(128) NOT NULL DEFAULT '' AFTER college");
   ensureMysqlIndex("admin_users", "unique_admin_username", "UNIQUE KEY unique_admin_username (username)");
   mysqlSchemaReady = true;
 }
@@ -435,21 +451,47 @@ function upsertMysqlStudent(feishuUserId, name) {
 function upsertMysqlStudentProfile(profile) {
   initMysqlSchema();
   const name = String(profile.name || "").trim() || "飞书用户";
+  const college = String(profile.college || "").trim();
+  const major = String(profile.major || "").trim();
   const gender = String(profile.gender || "").trim();
   const studentNumber = String(profile.studentNumber || "").trim();
   const grade = String(profile.grade || "").trim();
   const studyStage = String(profile.studyStage || "").trim();
-  mysqlExec("INSERT INTO student_profiles (name, gender, student_number, grade, feishu_user_id, study_stage, status, last_login_at) VALUES (" +
-    sqlString(name) + ", " + sqlString(gender) + ", " + sqlString(studentNumber) + ", " + sqlString(grade) + ", " + sqlString(profile.feishuUserId) + ", " + sqlString(studyStage) + ", 'active', NOW()) ON DUPLICATE KEY UPDATE name = VALUES(name), gender = IF(VALUES(gender) = '', gender, VALUES(gender)), student_number = IF(VALUES(student_number) = '', student_number, VALUES(student_number)), grade = IF(VALUES(grade) = '', grade, VALUES(grade)), study_stage = IF(VALUES(study_stage) = '', study_stage, VALUES(study_stage)), status = 'active', last_login_at = NOW();");
+  mysqlExec("INSERT INTO student_profiles (name, college, major, gender, student_number, grade, feishu_user_id, study_stage, status, last_login_at) VALUES (" +
+    sqlString(name) + ", " + sqlString(college) + ", " + sqlString(major) + ", " + sqlString(gender) + ", " + sqlString(studentNumber) + ", " + sqlString(grade) + ", " + sqlString(profile.feishuUserId) + ", " + sqlString(studyStage) + ", 'active', NOW()) ON DUPLICATE KEY UPDATE name = VALUES(name), college = IF(VALUES(college) = '', college, VALUES(college)), major = IF(VALUES(major) = '', major, VALUES(major)), gender = IF(VALUES(gender) = '', gender, VALUES(gender)), student_number = IF(VALUES(student_number) = '', student_number, VALUES(student_number)), grade = IF(VALUES(grade) = '', grade, VALUES(grade)), study_stage = IF(VALUES(study_stage) = '', study_stage, VALUES(study_stage)), status = 'active', last_login_at = NOW();");
   return findMysqlStudentProfileByFeishuId(profile.feishuUserId);
 }
 
 function findMysqlStudentProfileByFeishuId(feishuUserId) {
   initMysqlSchema();
-  const output = mysqlExec("SELECT id, name, gender, student_number, grade, feishu_user_id, study_stage, status, COALESCE(DATE_FORMAT(last_login_at, '%Y-%m-%d %H:%i:%s'), ''), COALESCE(DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s'), ''), COALESCE(DATE_FORMAT(updated_at, '%Y-%m-%d %H:%i:%s'), '') FROM student_profiles WHERE feishu_user_id = " + sqlString(feishuUserId) + " LIMIT 1;").trim();
+  const output = mysqlExec("SELECT id, name, college, major, gender, student_number, grade, feishu_user_id, study_stage, status, COALESCE(DATE_FORMAT(last_login_at, '%Y-%m-%d %H:%i:%s'), ''), COALESCE(DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s'), ''), COALESCE(DATE_FORMAT(updated_at, '%Y-%m-%d %H:%i:%s'), '') FROM student_profiles WHERE feishu_user_id = " + sqlString(feishuUserId) + " LIMIT 1;").trim();
   if (!output) return null;
-  const [id, name, gender, studentNumber, grade, userId, studyStage, status, lastLoginAt, createdAt, updatedAt] = output.split("\t");
-  return { id: Number(id), name, gender, studentNumber, grade, feishuUserId: userId, studyStage, status, lastLoginAt, createdAt, updatedAt };
+  const [id, name, college, major, gender, studentNumber, grade, userId, studyStage, status, lastLoginAt, createdAt, updatedAt] = output.split("\t");
+  return { id: Number(id), name, college, major, gender, studentNumber, grade, feishuUserId: userId, studyStage, status, lastLoginAt, createdAt, updatedAt };
+}
+
+function readMysqlStudentProfiles() {
+  initMysqlSchema();
+  const output = mysqlExec("SELECT id, name, college, major, gender, student_number, grade, feishu_user_id, study_stage, status, COALESCE(DATE_FORMAT(last_login_at, '%Y-%m-%d %H:%i:%s'), '') FROM student_profiles ORDER BY college, major, grade, student_number, name;").trim();
+  if (!output) return [];
+  return output.split(/\r?\n/).filter(Boolean).map((line) => {
+    const [id, name, college, major, gender, studentNumber, grade, feishuUserId, studyStage, status, lastLoginAt] = line.split("\t");
+    return { id: Number(id), name, college, major, gender, studentNumber, grade, feishuUserId, studyStage, status, lastLoginAt };
+  });
+}
+
+function insertMysqlStudentNotifications(items = []) {
+  initMysqlSchema();
+  for (const item of items) mysqlExec("INSERT INTO student_notifications (student_feishu_user_id, task_id, title, message, status, created_at) VALUES (" + sqlString(item.studentFeishuUserId) + ", " + sqlString(item.taskId || "") + ", " + sqlString(item.title || "学习任务提醒") + ", " + sqlString(item.message || "") + ", 'unread', NOW());");
+  return items.length;
+}
+
+function readMysqlStudentNotifications(feishuUserId, limit = 50) {
+  initMysqlSchema();
+  const safeLimit = Math.max(1, Math.min(Number(limit) || 50, 100));
+  const output = mysqlExec("SELECT id, task_id, title, message, status, COALESCE(DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s'), ''), COALESCE(DATE_FORMAT(read_at, '%Y-%m-%d %H:%i:%s'), '') FROM student_notifications WHERE student_feishu_user_id = " + sqlString(feishuUserId) + " ORDER BY created_at DESC, id DESC LIMIT " + safeLimit + ";").trim();
+  if (!output) return [];
+  return output.split(/\r?\n/).filter(Boolean).map((line) => { const [id, taskId, title, message, status, createdAt, readAt] = line.split("\t"); return { id: Number(id), taskId, title, message, status, createdAt, readAt }; });
 }
 
 function findMysqlStudentByFeishuId(feishuUserId) {
@@ -549,6 +591,12 @@ function createMysqlQuizTask(task) {
 function updateMysqlQuizTaskStatus(id, status) {
   initMysqlSchema();
   mysqlExec("UPDATE safety_education_tasks SET status = " + sqlString(status) + ", updated_at = NOW() WHERE id = " + sqlString(id) + ";");
+  return readMysqlQuizTasks().find((item) => item.id === id) || null;
+}
+
+function updateMysqlQuizTask(id, task) {
+  initMysqlSchema();
+  mysqlExec("UPDATE safety_education_tasks SET title = " + sqlString(task.title) + ", target_scope = " + sqlString(task.targetScope) + ", expected_count = " + Number(task.expectedCount || 0) + ", categories_json = " + sqlString(JSON.stringify(task.categories || [])) + ", question_count = " + Number(task.questionCount || 10) + ", pass_score = " + Number(task.passScore ?? 80) + ", starts_at = " + (task.startsAt ? sqlString(task.startsAt) : "NULL") + ", ends_at = " + (task.endsAt ? sqlString(task.endsAt) : "NULL") + ", updated_at = NOW() WHERE id = " + sqlString(id) + ";");
   return readMysqlQuizTasks().find((item) => item.id === id) || null;
 }
 
@@ -719,6 +767,9 @@ module.exports = {
   upsertMysqlStudent,
   upsertMysqlStudentProfile,
   findMysqlStudentProfileByFeishuId,
+  readMysqlStudentProfiles,
+  insertMysqlStudentNotifications,
+  readMysqlStudentNotifications,
   findMysqlStudentByFeishuId,
   insertMysqlLearningRecord,
   readMysqlLearningRecords,
@@ -731,6 +782,7 @@ module.exports = {
   readMysqlQuizTasks,
   createMysqlQuizTask,
   updateMysqlQuizTaskStatus,
+  updateMysqlQuizTask,
   deleteMysqlQuizTask,
   readMysqlActiveQuizTask,
   insertMysqlQuizAttempt,

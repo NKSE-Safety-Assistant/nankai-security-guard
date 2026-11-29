@@ -72,6 +72,9 @@
 .task-form-group legend { font-size: 15px; font-weight: 600; color: #39333f; padding: 0 0 14px; }
 .task-form-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .task-form-fields label { display: grid; gap: 8px; font-weight: 500; font-size: 13px; }
+.task-form-fields input { width: 100%; min-width: 0; box-sizing: border-box; }
+.task-form-group:nth-child(3) .task-form-fields { grid-template-columns: 1fr; }
+.task-form-group:nth-child(3) input[type="datetime-local"] { min-width: 250px; font-size: 15px; }
 .task-form-fields small { font-size: 12px; font-weight: 400; color: #82788a; }
 .task-table-workspace #taskModal .admin-v2-modal-head p { display: none; }
 .task-table-workspace #taskModal .admin-v2-form-footer { position: sticky; bottom: -24px; padding-block: 18px; background: #fff; border-top: 1px solid #e8e4eb; }

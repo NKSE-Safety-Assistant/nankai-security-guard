@@ -5,17 +5,19 @@ const crypto = require("crypto");
 const zlib = require("zlib");
 
 function loadLocalEnv() {
-  const envPath = path.join(__dirname, ".env");
-  if (!fs.existsSync(envPath)) return;
-  const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const index = trimmed.indexOf("=");
-    if (index < 0) continue;
-    const key = trimmed.slice(0, index).trim();
-    const value = trimmed.slice(index + 1).trim();
-    if (key && process.env[key] === undefined) process.env[key] = value;
+  const envPaths = [path.join(__dirname, ".env"), path.join(__dirname, "..", ".env")];
+  for (const envPath of envPaths) {
+    if (!fs.existsSync(envPath)) continue;
+    const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const index = trimmed.indexOf("=");
+      if (index < 0) continue;
+      const key = trimmed.slice(0, index).trim();
+      const value = trimmed.slice(index + 1).trim();
+      if (key && process.env[key] === undefined) process.env[key] = value;
+    }
   }
 }
 
@@ -52,6 +54,10 @@ const notificationDedupes = new Map();
 
 function publicBaseUrl() {
   return (process.env.PUBLIC_BASE_URL || ("http://localhost:" + port)).replace(/\/$/, "");
+}
+
+function feishuAuthRequired() {
+  return String(process.env.FEISHU_AUTH_REQUIRED || "true").toLowerCase() !== "false";
 }
 
 function feishuAuthConfig() {
@@ -101,6 +107,15 @@ function makeSessionCookie(user) {
 
 function readSession(request) {
   const token = parseCookies(request).nsg_session;
+  if (!token && !feishuAuthRequired()) {
+    return {
+      feishuUserId: "local-preview-student",
+      name: "本地预览学生",
+      role: "student",
+      roles: ["student"],
+      authType: "feishu"
+    };
+  }
   if (!token || !token.includes(".")) return null;
   const parts = token.split(".");
   const payload = parts[0];
@@ -1138,7 +1153,16 @@ function persistQuizBank(document) {
   fs.renameSync(tempPath, quizBankPath);
 }
 
-function buildQuizReport(taskId = "") {
+function profileMatchesTask(profile, task) {
+  if (!task || profile.status !== "active") return false;
+  const scopes = String(task.targetScope || "").split("、").map((value) => value.replace(/\s/g, "")).filter(Boolean);
+  if (!scopes.length) return true;
+  if (!profile.studyStage || !profile.grade) return false;
+  return scopes.includes(`${profile.studyStage}${profile.grade}级`.replace(/\s/g, ""));
+}
+
+function buildQuizReport(task = null) {
+  const taskId = task?.id || "";
   const questions = dbAdapter.readMysqlQuizQuestions();
   const questionById = new Map(questions.map((item) => [item.id, item]));
   const attempts = dbAdapter.readMysqlQuizAttempts(taskId);
@@ -1152,19 +1176,49 @@ function buildQuizReport(taskId = "") {
     if (!categoryStats[category]) categoryStats[category] = { category, total: 0, correct: 0 };
     categoryStats[category].total += 1;
     if (answer.isCorrect) categoryStats[category].correct += 1;
-    if (!answer.isCorrect) {
-      if (!wrongQuestions[answer.questionId]) wrongQuestions[answer.questionId] = { questionId: answer.questionId, question: questionById.get(answer.questionId)?.question || answer.questionId, category, wrongCount: 0 };
-      wrongQuestions[answer.questionId].wrongCount += 1;
-    }
+    if (!wrongQuestions[answer.questionId]) wrongQuestions[answer.questionId] = { questionId: answer.questionId, question: questionById.get(answer.questionId)?.question || answer.questionId, category, wrongCount: 0, answerCount: 0 };
+    wrongQuestions[answer.questionId].answerCount += 1;
+    if (!answer.isCorrect) wrongQuestions[answer.questionId].wrongCount += 1;
   }
+  const eligibleStudents = task ? dbAdapter.readMysqlStudentProfiles().filter((profile) => profileMatchesTask(profile, task)) : [];
+  const attemptsByStudent = new Map();
+  for (const attempt of attempts) { if (!attemptsByStudent.has(attempt.studentFeishuUserId)) attemptsByStudent.set(attempt.studentFeishuUserId, []); attemptsByStudent.get(attempt.studentFeishuUserId).push(attempt); }
+  const studentRows = eligibleStudents.map((profile) => { const studentAttempts = attemptsByStudent.get(profile.feishuUserId) || []; const latest = studentAttempts[0] || null; const bestScore = studentAttempts.length ? Math.max(...studentAttempts.map((item) => item.score)) : null; const completed = Boolean(latest); const passed = completed && bestScore >= Number(task.passScore || 0); return { feishuUserId: profile.feishuUserId, college: profile.college || "未填写", major: profile.major || "未填写", grade: profile.grade || "未填写", studentNumber: profile.studentNumber || "未填写", name: profile.name || latest?.studentName || "未填写", completed, passed, bestScore, latestScore: latest?.score ?? null, completedAt: latest?.completedAt || "" }; });
+  const completedCount = studentRows.filter((item) => item.completed).length;
+  const passedCount = studentRows.filter((item) => item.passed).length;
   return {
     attempts: attempts.length,
     participants: participants.size,
+    eligibleCount: eligibleStudents.length,
+    completedCount,
+    passedCount,
+    completionRate: eligibleStudents.length ? Math.round(completedCount * 100 / eligibleStudents.length) : 0,
+    passRate: eligibleStudents.length ? Math.round(passedCount * 100 / eligibleStudents.length) : 0,
+    studentRows,
     averageScore: attempts.length ? Math.round(totalScore / attempts.length) : 0,
     categoryStats: Object.values(categoryStats).map((item) => ({ ...item, accuracy: item.total ? Math.round(item.correct * 100 / item.total) : 0 })).sort((a, b) => a.accuracy - b.accuracy),
-    wrongQuestions: Object.values(wrongQuestions).sort((a, b) => b.wrongCount - a.wrongCount).slice(0, 10),
+    wrongQuestions: Object.values(wrongQuestions).filter((item) => item.wrongCount > 0).map((item) => ({ ...item, wrongRate: item.answerCount ? Math.round(item.wrongCount * 100 / item.answerCount) : 0 })).sort((a, b) => b.wrongRate - a.wrongRate || b.wrongCount - a.wrongCount),
     recentAttempts: attempts.slice(0, 30)
   };
+}
+
+function validatedQuizTaskInput(body) {
+  const categories = Array.isArray(body.categories) ? body.categories.map((item) => String(item).trim()).filter(Boolean) : [];
+  const title = String(body.title || "").trim();
+  const targetScopes = Array.isArray(body.targetScopes) ? body.targetScopes.map((item) => String(item).trim()).filter(Boolean) : [];
+  const targetScope = targetScopes.length ? targetScopes.join("、") : String(body.targetScope || "").trim();
+  const questionCount = Number(body.questionCount), passScore = Number(body.passScore);
+  const startsAt = body.startsAt ? String(body.startsAt).replace("T", " ") : "", endsAt = body.endsAt ? String(body.endsAt).replace("T", " ") : "";
+  const fail = (message) => { const error = new Error(message); error.statusCode = 422; throw error; };
+  if (!title || !targetScope || !categories.length) fail("任务名称、适用范围和安全类别不能为空");
+  if (!Number.isInteger(questionCount) || questionCount < 5 || questionCount > 30) fail("题目数量须为 5 至 30 题之间的整数。");
+  if (!Number.isInteger(passScore) || passScore < 0 || passScore > 100) fail("合格分数须为 0 至 100 之间的整数。");
+  const timeValue = (value) => value ? Date.parse(value.replace(" ", "T") + "+08:00") : null; const startTime = timeValue(startsAt), endTime = timeValue(endsAt);
+  if ((startsAt && !Number.isFinite(startTime)) || (endsAt && !Number.isFinite(endTime))) fail("开始时间或截止时间格式不正确。");
+  if (startTime !== null && endTime !== null && startTime >= endTime) fail("截止时间必须晚于开始时间。");
+  const availableCount = dbAdapter.readMysqlQuizQuestions().filter((item) => categories.includes(item.category)).length;
+  if (availableCount < questionCount) fail(`所选学习主题当前仅有 ${availableCount} 道可用题目，少于任务要求的 ${questionCount} 道。`);
+  return { title, targetScope, expectedCount: Math.max(0, Number(body.expectedCount) || 0), categories, questionCount, passScore, startsAt, endsAt };
 }
 
 function writeJson(filePath, data) {
@@ -1593,11 +1647,38 @@ async function handleApi(request, response, url) {
     const tasks = dbAdapter.readMysqlQuizTasks();
     const requestedTaskId = String(url.searchParams.get("taskId") || "");
     const task = tasks.find((item) => item.id === requestedTaskId) || tasks.find((item) => item.status === "active") || tasks[0] || null;
-    const taskId = task?.id || "";
-    const report = buildQuizReport(taskId);
-    report.passCount = task ? dbAdapter.readMysqlQuizAttempts(taskId).filter((item) => item.score >= task.passScore).length : 0;
+    const report = buildQuizReport(task);
+    report.passCount = report.passedCount;
     const availableCategories = [...new Set(dbAdapter.readMysqlQuizQuestions().map((item) => item.category))].sort();
     sendJson(response, 200, { tasks, task, report, availableCategories });
+    return true;
+  }
+
+  const remindTaskMatch = url.pathname.match(/^\/api\/admin\/quiz-tasks\/([^/]+)\/remind$/);
+  if (remindTaskMatch && request.method === "POST") {
+    if (!requireApiRole(request, response, "admin")) return true;
+    const task = dbAdapter.readMysqlQuizTasks().find((item) => item.id === decodeURIComponent(remindTaskMatch[1]));
+    if (!task) { sendJson(response, 404, { error: "学习任务不存在。" }); return true; }
+    const report = buildQuizReport(task); const body = await readRequestBody(request); const target = body.target === "pending" ? "pending" : body.target === "not_passed" ? "not_passed" : "incomplete";
+    const recipients = report.studentRows.filter((item) => target === "pending" ? (!item.completed || !item.passed) : target === "not_passed" ? !item.passed : !item.completed);
+    const deadline = task.endsAt ? `截止时间：${task.endsAt}。` : "请尽快完成。";
+    const notifications = recipients.map((item) => { const notCompleted = !item.completed; return { studentFeishuUserId: item.feishuUserId, taskId: task.id, title: notCompleted ? `请及时完成学习任务：${task.title}` : `请及时通过学习任务：${task.title}`, message: notCompleted ? `你尚未完成“${task.title}”，请进入学习任务按时完成。${deadline}` : `你已完成但尚未通过“${task.title}”，请重新学习并再次作答。${deadline}` }; });
+    dbAdapter.insertMysqlStudentNotifications(notifications);
+    sendJson(response, 200, { ok: true, remindedCount: recipients.length, incompleteCount: recipients.filter((item) => !item.completed).length, notPassedCount: recipients.filter((item) => item.completed && !item.passed).length, target }); return true;
+  }
+
+  if (url.pathname === "/api/student/notifications" && request.method === "GET") {
+    const session = requireApiRole(request, response, "student"); if (!session) return true;
+    sendJson(response, 200, { notifications: dbAdapter.readMysqlStudentNotifications(session.feishuUserId, 100) }); return true;
+  }
+
+  const updateTaskMatch = url.pathname.match(/^\/api\/admin\/quiz-tasks\/([^/]+)$/);
+  if (updateTaskMatch && request.method === "PUT") {
+    if (!requireApiRole(request, response, "admin")) return true;
+    const id = decodeURIComponent(updateTaskMatch[1]);
+    if (!dbAdapter.readMysqlQuizTasks().some((item) => item.id === id)) { sendJson(response, 404, { error: "学习任务不存在。" }); return true; }
+    try { const task = dbAdapter.updateMysqlQuizTask(id, validatedQuizTaskInput(await readRequestBody(request))); sendJson(response, 200, { task }); }
+    catch (error) { sendJson(response, error.statusCode || 500, { error: error.statusCode ? error.message : "任务修改失败，请稍后重试。" }); }
     return true;
   }
 

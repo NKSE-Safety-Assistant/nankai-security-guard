@@ -39,8 +39,8 @@
     if (!admin) { const column = document.createElement('div'); column.className = 'desk-case-column'; container.before(column); column.append(container); }
     const wrapper = document.createElement('label'); wrapper.className = 'desk-search'; wrapper.textContent = label;
     const input = document.createElement('input'); input.type = 'search'; input.placeholder = admin ? '搜索任务名称、年级或主题' : '搜索案例名称、类型或来源'; input.setAttribute('aria-label', label); wrapper.append(input); container.before(wrapper);
-    const empty = document.createElement('p'); empty.className = 'desk-search-empty'; empty.textContent = '没有匹配项，请尝试其他关键词。'; empty.hidden = true; container.after(empty);
-    const filter = () => { let visible = 0; const rows = container.querySelectorAll(selector); rows.forEach(row => { const matched = row.textContent.toLocaleLowerCase().includes(input.value.trim().toLocaleLowerCase()); row.hidden = !matched; if (matched) visible++; }); empty.hidden = !rows.length || visible > 0; };
+    const empty = document.createElement('div'); empty.className = 'desk-search-empty'; empty.innerHTML = '<strong>没有符合条件的内容</strong><p>调整搜索关键词后重试。</p><button type="button" class="admin-v2-secondary">清除搜索</button>'; empty.hidden = true; container.after(empty); empty.querySelector('button').addEventListener('click', () => { input.value = ''; input.dispatchEvent(new Event('input')); input.focus(); });
+    const filter = () => { let visible = 0; const rows = container.querySelectorAll(selector); rows.forEach(row => { const matched = row.textContent.toLocaleLowerCase().includes(input.value.trim().toLocaleLowerCase()); row.hidden = !matched; if (matched) visible++; }); const noMatch = rows.length > 0 && visible === 0; empty.hidden = !noMatch; container.hidden = noMatch; };
     input.addEventListener('input', filter); new MutationObserver(filter).observe(container, { childList: true, subtree: true });
   }
   if (!admin) addSearch('adminReviewList', '[data-case-id]', '查找当前列表案例');
