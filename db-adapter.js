@@ -310,6 +310,8 @@ function ensureMysqlSeed(seedDatabase) {
 }
 
 function ensureDefaultAdminUsers() {
+  const existingCount = Number((mysqlExec("SELECT COUNT(*) FROM admin_users;") || "0").trim() || "0");
+  if (existingCount > 0) return;
   const username = process.env.ADMIN_USERNAME || "admin";
   const password = process.env.ADMIN_PASSWORD || "admin123456";
   const name = process.env.ADMIN_NAME || "系统管理员";
@@ -342,7 +344,7 @@ function markMysqlAdminAccountLogin(username) {
 
 function upsertMysqlAdminUser(user) {
   const reject = (message) => { const error = new Error(message); error.publicMessage = message; throw error; };
-  const allowedRoles = new Set(["admin", "reviewer", "editor"]);
+  const allowedRoles = new Set(["admin", "reviewer", "editor", "editor,reviewer,admin"]);
   const allowedStatuses = new Set(["active", "paused"]);
   const id = Number(user.id) || 0;
   const feishuUserId = String(user.feishuUserId || "").trim();
@@ -385,6 +387,18 @@ function updateMysqlAdminPassword(id, password) {
   if (!user.username) { const error = new Error("请先编辑该用户并设置登录账号，再修改密码。"); error.statusCode = 422; throw error; }
   if (typeof password !== "string" || password.length < 8 || password.length > 128) { const error = new Error("新密码长度须为8至128位。"); error.statusCode = 422; throw error; }
   mysqlExec("UPDATE admin_users SET password_hash = " + sqlString(hashPassword(password)) + ", updated_at = NOW() WHERE id = " + Number(id) + ";");
+}
+
+function deleteMysqlAdminUser(id) {
+  const user = readMysqlUsers().find((item) => item.id === Number(id));
+  if (!user) { const error = new Error("该用户不存在或已被删除。"); error.statusCode = 404; throw error; }
+  const roles = String(user.role || "").split(",").map((item) => item.trim());
+  if (roles.includes("admin") && user.status === "active") {
+    const otherActiveAdmins = readMysqlUsers().filter((item) => item.id !== user.id && item.status === "active" && String(item.role || "").split(",").map((role) => role.trim()).includes("admin"));
+    if (!otherActiveAdmins.length) { const error = new Error("不能删除系统中最后一个启用的管理员。"); error.statusCode = 422; throw error; }
+  }
+  mysqlExec("DELETE FROM admin_users WHERE id = " + Number(id) + ";");
+  return user;
 }
 
 function readMysqlUsers() {
@@ -699,6 +713,8 @@ module.exports = {
   markMysqlAdminAccountLogin,
   upsertMysqlAdminUser,
   updateMysqlAdminPassword,
+  deleteMysqlAdminUser,
+  readMysqlUsers,
   updateMysqlUserRole,
   upsertMysqlStudent,
   upsertMysqlStudentProfile,

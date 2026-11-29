@@ -1469,6 +1469,26 @@ async function handleApi(request, response, url) {
     return true;
   }
 
+  const deleteUserMatch = url.pathname.match(/^\/api\/admin\/users\/(\d+)$/);
+  if (deleteUserMatch && request.method === "DELETE") {
+    if (!requireApiRole(request, response, "admin")) return true;
+    if (!dbAdapter.mysqlEnabled()) { sendJson(response, 503, { error: "删除账号需要数据库服务。" }); return true; }
+    const userId = Number(deleteUserMatch[1]);
+    const target = dbAdapter.readMysqlUsers().find((item) => item.id === userId);
+    const session = readSession(request);
+    if (target && ((session.username && target.username === session.username) || (session.feishuUserId && target.feishuUserId === session.feishuUserId))) {
+      sendJson(response, 422, { error: "不能删除当前正在登录的账号。" });
+      return true;
+    }
+    try {
+      dbAdapter.deleteMysqlAdminUser(userId);
+      sendJson(response, 200, { ok: true, users: dbAdapter.readMysqlUsers() });
+    } catch (error) {
+      sendJson(response, error.statusCode || 500, { error: error.statusCode ? error.message : "账号删除失败，请稍后重试。" });
+    }
+    return true;
+  }
+
   if (url.pathname === "/api/admin/users" && request.method === "POST") {
     if (!requireApiRole(request, response, "admin")) return true;
     if (!dbAdapter.mysqlEnabled()) { sendJson(response, 503, { error: "角色管理需要 MySQL 数据库。" }); return true; }
@@ -1476,12 +1496,22 @@ async function handleApi(request, response, url) {
     const username = String(body.username || "").trim();
     const feishuUserId = String(body.feishuUserId || "").trim();
     const password = String(body.password || "");
+    const currentAdminPassword = String(body.currentAdminPassword || "");
     const role = String(body.role || "").trim();
     const name = String(body.name || "").trim();
-    if (!["admin", "reviewer", "editor"].includes(role)) { sendJson(response, 422, { error: "请选择管理员、审核员或编辑员角色。" }); return true; }
+    if (!["admin", "reviewer", "editor", "editor,reviewer,admin"].includes(role)) { sendJson(response, 422, { error: "请选择管理员、审核员、编辑员或全权限角色。" }); return true; }
     if (!name) { sendJson(response, 422, { error: "请输入显示名称。" }); return true; }
     if (!username && !feishuUserId) { sendJson(response, 422, { error: "账号和飞书用户 ID 至少填写一个。" }); return true; }
     if (username && !body.id && !password) { sendJson(response, 422, { error: "新增账号密码登录用户时需要设置初始密码。" }); return true; }
+    if (password) {
+      const session = readSession(request);
+      if (!session?.username || session.authType !== "password") { sendJson(response, 403, { error: "修改密码需要使用管理员账号密码登录后操作。" }); return true; }
+      const currentAdmin = dbAdapter.findMysqlAdminAccountByUsername(session.username);
+      if (!currentAdmin || currentAdmin.status !== "active" || !dbAdapter.verifyPassword(currentAdminPassword, currentAdmin.passwordHash)) {
+        sendJson(response, 401, { error: "当前管理员密码不正确，未修改任何密码。" });
+        return true;
+      }
+    }
     try {
       const user = dbAdapter.upsertMysqlAdminUser({
         id: body.id,

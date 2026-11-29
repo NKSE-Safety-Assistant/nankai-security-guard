@@ -21,6 +21,30 @@ button,input { font: inherit; }
 .admin-login-form input { width: 100%; height: 52px; padding: 12px 14px; border: 1px solid #d9d3df; border-radius: 7px; background: #fff; color: #25232d; font-size: 17px; font-weight: 400; }
 .admin-login-form input::placeholder { color: #827889; font-size: 16px; }
 .admin-login-form input:focus { border-color: #78166c; outline: 2px solid #78166c20; outline-offset: 2px; }
+.staff-password-input { position: relative; }
+.staff-password-input #loginPassword { padding-right: 54px; }
+.staff-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  transform: translateY(-50%);
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #6f6277;
+  cursor: pointer;
+}
+.staff-password-toggle:hover { background: #f2eaf3; color: #78166c; }
+.staff-password-toggle:focus-visible { outline: 2px solid #78166c; outline-offset: 1px; }
+.staff-password-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.staff-password-toggle .eye-closed { display: none; }
+.staff-password-toggle[aria-pressed="true"] .eye-open { display: none; }
+.staff-password-toggle[aria-pressed="true"] .eye-closed { display: block; }
 .admin-login-submit { width: 100%; min-height: 52px; border: 0; border-radius: 7px; color: #fff; background: #78166c; font-size: 18px; font-weight: 600; cursor: pointer; }
 .admin-login-submit:hover { background: #59104f; }
 .admin-login-submit:disabled { opacity: .55; cursor: not-allowed; }
