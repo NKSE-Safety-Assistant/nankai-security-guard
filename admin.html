@@ -14,7 +14,7 @@
 <link href="assets/css/deck-shell.css?v=20261118-deck2" rel="stylesheet"/>
 <script defer="" src="assets/js/staff-workspace.js?v=20261129-search-empty-top"></script>
 <script defer="" src="assets/js/admin-tasks.js?v=20261129-schedule-scope-row"></script>
-<link href="assets/css/deck-admin.css?v=20261129-time-input-fit" rel="stylesheet"/>
+<link href="assets/css/deck-admin.css?v=20261129-overflow-details-fix" rel="stylesheet"/>
 <link href="assets/css/unified-finish.css?v=20261123" rel="stylesheet"/>
 <link href="assets/css/campus-staff-polish.css?v=20261123b" rel="stylesheet"/></head>
 <body class="admin-v2-page">
@@ -123,7 +123,7 @@
       function closeCategoryStatsModal() { $("#categoryStatsModal").hidden = true; document.body.classList.remove("modal-open"); }
       function openWrongQuestionsModal() { const items = sortedWrongQuestions(); $("#allWrongQuestions").innerHTML = items.length ? items.map((item, index) => wrongQuestionMarkup(item, index)).join("") : '<p class="admin-v2-muted">暂无错题数据。</p>'; $("#wrongQuestionsModal").hidden = false; document.body.classList.add("modal-open"); $("#closeWrongQuestions").focus(); }
       function closeWrongQuestionsModal() { $("#wrongQuestionsModal").hidden = true; document.body.classList.remove("modal-open"); }
-      function renderEnhancedDetail() { renderDetail(); if (!state.task) return; const report = state.report || {}; const expected = report.eligibleCount || Number(state.task.expectedCount) || 0; $("#overviewCompletion").textContent = expected ? `${report.eligibleCount ? report.completionRate : Math.min(100, Math.round(report.participants * 100 / expected))}%` : `${report.participants || 0} 人`; $("#overviewCompletionDetail").textContent = expected ? `${report.completedCount ?? report.participants} / ${expected} 人已完成` : `${report.participants || 0} 名学生已完成`; $("#overviewScoreDetail").textContent = `通过率 ${report.eligibleCount ? report.passRate : 0}%`; $("#analyticsEmpty").hidden = true; $("#analyticsContent").hidden = false; if (!report.categoryStats?.length) $("#categoryStats").innerHTML = '<p class="admin-v2-muted">暂无答题数据。</p>'; renderWrongQuestionPreview(); renderStudentProgress(); requestAnimationFrame(updateAnalyticsOverflowControls); }
+      function renderEnhancedDetail() { renderDetail(); if (!state.task) return; const report = state.report || {}; const expected = report.eligibleCount || Number(state.task.expectedCount) || 0; $("#overviewCompletion").textContent = expected ? `${report.eligibleCount ? report.completionRate : Math.min(100, Math.round(report.participants * 100 / expected))}%` : `${report.participants || 0} 人`; $("#overviewCompletionDetail").textContent = expected ? `${report.completedCount ?? report.participants} / ${expected} 人已完成` : `${report.participants || 0} 名学生已完成`; $("#overviewScoreDetail").textContent = `通过率 ${report.eligibleCount ? report.passRate : 0}%`; $("#analyticsEmpty").hidden = true; $("#analyticsContent").hidden = false; if (!report.categoryStats?.length) $("#categoryStats").innerHTML = '<p class="admin-v2-muted">暂无答题数据。</p>'; renderWrongQuestionPreview(); renderStudentProgress(); requestAnimationFrame(() => requestAnimationFrame(updateAnalyticsOverflowControls)); }
       function renderTaskActions() {
         const task = state.task;
         if (!task) {
