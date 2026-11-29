@@ -1,0 +1,52 @@
+/* Student portal: four independent photographic tiles and page-specific compositions. */
+body.nk-editorial-home .portal-access-grid .home-photo-tile{position:relative!important;isolation:isolate;overflow:hidden;display:flex!important;flex-direction:column;justify-content:space-between;min-height:230px!important;color:#fff!important;background-color:#382843!important;background-size:cover!important;background-position:center!important;border:1px solid #ffffff22!important;grid-column:span 1!important}
+body.nk-editorial-home .portal-access-grid .portal-feature-learning{background-image:linear-gradient(90deg,rgba(42,24,52,.91) 0%,rgba(52,32,63,.84) 39%,rgba(52,32,63,.36) 100%),url('../scenario-covers/home-learning.jpg')!important}
+body.nk-editorial-home .portal-access-grid .portal-feature-scenarios{background-image:linear-gradient(90deg,rgba(19,31,44,.94),rgba(24,40,53,.76) 44%,rgba(24,40,53,.24)),url('../scenario-covers/home-scenarios.jpg')!important}
+body.nk-editorial-home .portal-access-grid .portal-report{background-image:linear-gradient(90deg,rgba(48,37,48,.95),rgba(48,37,48,.79) 45%,rgba(48,37,48,.28)),url('../scenario-covers/home-report.jpg')!important}
+body.nk-editorial-home .portal-access-grid .portal-help{background-image:linear-gradient(90deg,rgba(48,31,63,.95),rgba(48,31,63,.79) 45%,rgba(48,31,63,.28)),url('../scenario-covers/home-help.jpg')!important}
+body.nk-editorial-home .home-photo-tile::before,body.nk-editorial-home .home-photo-tile::after{display:none!important}
+body.nk-editorial-home .home-photo-tile .portal-card-top,body.nk-editorial-home .home-photo-tile .portal-small-body,body.nk-editorial-home .home-photo-tile .portal-feature-copy{position:relative!important;z-index:2;color:white!important;max-width:100%!important}
+body.nk-editorial-home .home-photo-tile h3,body.nk-editorial-home .home-photo-tile p,body.nk-editorial-home .home-photo-tile .portal-card-top>span,body.nk-editorial-home .home-photo-tile .portal-circle-link,body.nk-editorial-home .home-photo-tile .portal-small-cta,body.nk-editorial-home .home-photo-tile .portal-pills a{color:#fff!important;opacity:1!important;text-shadow:0 1px 3px #160b25b0}
+body.nk-editorial-home .home-photo-tile .portal-small-cta,body.nk-editorial-home .home-photo-tile .portal-circle-link,body.nk-editorial-home .home-photo-tile .portal-pills a{background:#2a1d39a6!important;border-color:#ffffff70!important}
+body.nk-editorial-home .home-photo-tile .portal-pills a:hover,body.nk-editorial-home .home-photo-tile .portal-small-cta:hover{background:#614476!important}
+body.nk-editorial-home .home-photo-tile p{max-width:88%!important;font-size:15px!important;line-height:1.75!important}
+/* Tasks: structured editorial, photo on left. Quiz: compact stacked heading with wide photo strip. */
+body.layout-tasks .varied-hero{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)!important;padding:22px!important;gap:36px!important;min-height:245px!important;box-sizing:border-box}
+body.layout-tasks .varied-photo{grid-column:1;grid-row:1;height:225px!important}
+body.layout-tasks .varied-copy{grid-column:2;grid-row:1;padding:10px 18px 10px 0}
+body.layout-quiz .varied-hero{grid-template-columns:1fr!important;gap:16px!important;padding:25px 30px!important;min-height:0!important;box-sizing:border-box}
+body.layout-quiz .varied-copy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:26px;align-items:center}
+body.layout-quiz .varied-copy .nk-overline{grid-column:1/-1}body.layout-quiz .varied-copy h1{margin:8px 0!important}body.layout-quiz .varied-copy p{margin:0!important}
+body.layout-quiz .varied-photo{height:clamp(140px,17vw,215px)!important}body.layout-quiz .varied-photo img{object-position:50% 42%!important}
+/* Scenario page: full-width scenic cover with accessible overlay and existing content. */
+body.layout-scenarios .varied-hero{display:flex!important;position:relative;isolation:isolate;min-height:285px!important;padding:34px 42px!important;background:#34283d!important;box-sizing:border-box}
+body.layout-scenarios .varied-photo{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:-2;border-radius:0!important}
+body.layout-scenarios .varied-hero::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#24172ded 0%,#2b1e37c7 43%,#24172d30 100%);pointer-events:none}
+body.layout-scenarios .varied-copy{position:relative;max-width:65%}body.layout-scenarios .varied-copy h1,body.layout-scenarios .varied-copy p,body.layout-scenarios .varied-copy .nk-overline{color:#fff!important;text-shadow:0 1px 3px #21152e}
+/* Knowledge: search above three equally weighted article cards; imagery remains independent. */
+body.layout-topics .topics-three-up{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:18px!important;margin:18px 0 24px!important}
+body.layout-topics .topics-three-up .photo-feature-stack{display:contents!important}
+body.layout-topics .topics-three-up .photo-feature-lead,body.layout-topics .topics-three-up .photo-feature-card{display:flex!important;flex-direction:column!important;min-height:0!important;border-radius:14px!important}
+body.layout-topics .topics-three-up img{position:static!important;height:155px!important;width:100%!important;object-fit:cover!important}
+body.layout-topics .topics-three-up .photo-feature-copy{position:static!important;flex:1;background:#fff!important;padding:17px 18px!important;color:#38243f!important}
+body.layout-topics .topics-three-up .photo-feature-copy h3{font-size:19px!important;color:#38243f!important;text-shadow:none!important;line-height:1.45!important}
+body.layout-topics .topics-three-up .photo-feature-copy small{color:#79528a!important}body.layout-topics .topics-three-up .photo-feature-copy p{color:#514959!important}
+body.layout-topics .topics-three-up a::after{display:none!important}
+/* Reports: action-oriented heading, photo joins the process cards rather than the hero. */
+body.layout-reports .varied-hero{display:block!important;min-height:0!important;padding:28px 36px!important}
+body.layout-reports .varied-hero h1{max-width:none!important}body.layout-reports .varied-hero p{max-width:850px!important}
+body.layout-reports .report-with-photo{display:grid!important;grid-template-columns:1.15fr 1fr .68fr!important;gap:18px!important;align-items:stretch!important}
+.report-side-photo{min-width:0;min-height:270px;overflow:hidden;border-radius:16px;position:relative;border:1px solid #e5dce8}
+.report-side-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:55% center}
+/* Review and notifications use shorter utility headings; keep one photo each. */
+body.layout-mistakes .varied-hero,body.layout-notifications .varied-hero{grid-template-columns:180px minmax(0,1fr)!important;gap:25px!important;padding:20px 26px!important;min-height:0!important}
+body.layout-mistakes .varied-photo,body.layout-notifications .varied-photo{grid-column:1;grid-row:1;height:128px!important}
+body.layout-mistakes .varied-copy,body.layout-notifications .varied-copy{grid-column:2;grid-row:1}
+body.layout-mistakes .varied-copy h1,body.layout-notifications .varied-copy h1{font-size:clamp(27px,3vw,37px)!important;margin:6px 0!important}
+body.layout-mistakes .varied-copy p,body.layout-notifications .varied-copy p{margin:0!important;max-width:none!important}
+/* Profile: dashboard-style heading with image and existing review metric. */
+body.layout-profile .varied-hero{grid-template-columns:minmax(0,1.25fr) minmax(0,.8fr) minmax(140px,.44fr)!important;gap:22px!important;padding:24px 28px!important;min-height:0!important}
+body.layout-profile .varied-copy h1{font-size:clamp(27px,3vw,40px)!important}body.layout-profile .varied-photo{height:175px!important}
+body.layout-profile .profile-overview{display:grid!important;grid-template-columns:1fr!important;margin:0!important;gap:0!important}body.layout-profile .profile-overview .nk-panel{padding:18px!important;background:#fff!important;border-radius:12px!important;min-width:0}
+@media(max-width:1000px){body.layout-reports .report-with-photo{grid-template-columns:1fr 1fr!important}.report-side-photo{grid-column:1/-1;min-height:190px}.report-side-photo img{object-position:50% 42%}body.layout-profile .varied-hero{grid-template-columns:1fr 1fr!important}body.layout-profile .profile-overview{grid-column:1/-1}body.layout-profile .profile-overview .nk-panel{padding:12px 18px!important}}
+@media(max-width:740px){body.nk-editorial-home .portal-access-grid .home-photo-tile{min-height:215px!important;grid-column:1/-1!important;padding:20px!important}body.nk-editorial-home .home-photo-tile p{max-width:100%!important}body.layout-tasks .varied-hero,body.layout-quiz .varied-hero,body.layout-profile .varied-hero,body.layout-mistakes .varied-hero,body.layout-notifications .varied-hero{grid-template-columns:1fr!important;gap:14px!important;padding:18px!important}body.layout-tasks .varied-copy,body.layout-mistakes .varied-copy,body.layout-notifications .varied-copy{grid-column:1;grid-row:1;padding:0}body.layout-tasks .varied-photo,body.layout-mistakes .varied-photo,body.layout-notifications .varied-photo{grid-column:1;grid-row:2;height:155px!important}body.layout-quiz .varied-copy{display:block}body.layout-quiz .varied-photo{height:150px!important}body.layout-scenarios .varied-hero{min-height:250px!important;padding:24px!important}body.layout-scenarios .varied-copy{max-width:100%}body.layout-scenarios .varied-hero::after{background:#24172dbd}body.layout-topics .topics-three-up{grid-template-columns:1fr!important}body.layout-reports .report-with-photo{grid-template-columns:1fr!important}body.layout-reports .varied-hero{padding:22px!important}.report-side-photo{min-height:200px}}

@@ -1,0 +1,169 @@
+
+/* Student photo enrichment for realistic campus visuals */
+.photo-feature-grid {
+  display:grid;
+  grid-template-columns: 1.28fr 0.92fr;
+  gap:22px;
+  margin: 6px 0 26px;
+}
+.photo-feature-lead,
+.photo-feature-card,
+.help-photo-card,
+.profile-photo-card,
+.notify-photo-card {
+  position:relative;
+  display:block;
+  background:#fff;
+  border:1px solid rgba(82,54,128,.12);
+  border-radius:28px;
+  overflow:hidden;
+  text-decoration:none;
+  color:inherit;
+  box-shadow:0 16px 40px rgba(42,23,77,.08);
+  transition:transform .2s ease, box-shadow .2s ease;
+}
+.photo-feature-lead:hover,
+.photo-feature-card:hover,
+.help-photo-card:hover,
+.profile-photo-card:hover,
+.notify-photo-card:hover {
+  transform:translateY(-2px);
+  box-shadow:0 22px 44px rgba(42,23,77,.12);
+}
+.photo-feature-lead img,
+.photo-feature-card img,
+.help-photo-card img,
+.profile-photo-card img,
+.notify-photo-card img {
+  width:100%;
+  aspect-ratio: 16/9;
+  object-fit:cover;
+  display:block;
+}
+.photo-feature-lead::after,
+.photo-feature-card::after,
+.help-photo-card::after,
+.profile-photo-card::after,
+.notify-photo-card::after {
+  content:'';
+  position:absolute;
+  inset:auto 0 0 0;
+  height:46%;
+  background:linear-gradient(180deg, rgba(24,14,40,0) 0%, rgba(24,14,40,.74) 100%);
+  pointer-events:none;
+}
+.photo-feature-copy,
+.help-photo-copy,
+.profile-photo-copy,
+.notify-photo-copy {
+  position:absolute;
+  left:22px;
+  right:22px;
+  bottom:18px;
+  z-index:2;
+  color:#fff;
+}
+.photo-feature-copy small,
+.help-photo-copy small,
+.profile-photo-copy small,
+.notify-photo-copy small {
+  display:block;
+  margin-bottom:6px;
+  font-size:12px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  opacity:.88;
+}
+.photo-feature-copy h3,
+.help-photo-copy h3,
+.profile-photo-copy h3,
+.notify-photo-copy h3 {
+  margin:0 0 6px;
+  font-size:24px;
+  line-height:1.2;
+}
+.photo-feature-copy p,
+.help-photo-copy p,
+.profile-photo-copy p,
+.notify-photo-copy p {
+  margin:0;
+  font-size:14px;
+  line-height:1.65;
+  color:rgba(255,255,255,.92);
+}
+.photo-feature-stack,
+.help-photo-band,
+.profile-photo-strip {
+  display:grid;
+  gap:20px;
+}
+.photo-feature-stack { grid-template-rows: 1fr 1fr; }
+.help-photo-band {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 22px 0 30px;
+}
+.profile-photo-strip {
+  grid-template-columns: 1.4fr 1fr 1fr;
+  margin: 18px 0 28px;
+}
+.profile-photo-card .profile-photo-copy,
+.notify-photo-card .notify-photo-copy,
+.help-photo-card .help-photo-copy { bottom:16px; }
+.help-photo-card img { min-height: 210px; }
+.profile-photo-card img { min-height: 204px; }
+.notify-visual-wrap { margin: 18px 0 4px; }
+.notify-photo-card img { min-height: 250px; }
+.notify-photo-card .notify-photo-copy { max-width: 520px; }
+@media (max-width: 1080px) {
+  .photo-feature-grid,
+  .help-photo-band,
+  .profile-photo-strip { grid-template-columns: 1fr; }
+  .photo-feature-stack { grid-template-rows: unset; }
+}
+@media (max-width: 720px) {
+  .photo-feature-copy,
+  .help-photo-copy,
+  .profile-photo-copy,
+  .notify-photo-copy { left:16px; right:16px; bottom:14px; }
+  .photo-feature-copy h3,
+  .help-photo-copy h3,
+  .profile-photo-copy h3,
+  .notify-photo-copy h3 { font-size:20px; }
+}
+
+
+/* 2026-11 refinement: improve readability and avoid over-decorated repeated images */
+.help-photo-band .help-photo-card {
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.help-photo-band .help-photo-card::after {
+  display:none;
+}
+.help-photo-band .help-photo-copy {
+  position:static;
+  color:#2e2242;
+  background:#fff;
+  padding:18px 20px 20px;
+}
+.help-photo-band .help-photo-copy small {
+  color:#6f588a;
+  opacity:1;
+  font-weight:700;
+}
+.help-photo-band .help-photo-copy h3 {
+  color:#2e2242;
+  font-size:22px;
+  margin:0 0 8px;
+}
+.help-photo-band .help-photo-copy p {
+  color:#5a5567;
+  font-size:14px;
+}
+.help-photo-band .help-photo-card img {
+  min-height:230px;
+}
+.profile-photo-strip, .notify-visual-wrap {
+  display:none !important;
+}

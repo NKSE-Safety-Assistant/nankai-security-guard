@@ -1,0 +1,8 @@
+/* Temporarily hidden features: remove data-feature-hidden and hidden to restore. */
+[data-feature-hidden]{display:none!important}
+body.nk-editorial-home .portal-access-grid .portal-report{grid-column:1/-1!important}
+body.nk-editorial-home .portal-more-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+@media(max-width:620px){body.nk-editorial-home .portal-more-grid{grid-template-columns:1fr!important}}
+/* News and activities are temporarily hidden; restore their marked entry points when needed. */
+body.nk-editorial-home .portal-hero-gallery:has(>[data-feature-hidden="news"]){grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+body.nk-editorial-home .portal-hero-gallery:has(>[data-feature-hidden="news"]) .portal-gallery-dorm{grid-column:1/-1!important;grid-row:1/-1!important}

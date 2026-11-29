@@ -1,0 +1,8 @@
+/* Explicit local image elements avoid relative URLs in external CSS custom properties. */
+body.nk-editorial-page .nk-masthead-picture,body.nk-editorial-page .premium-page-art{position:relative!important;display:block!important;background:none!important;padding:0!important;overflow:hidden!important;border:0!important;border-radius:12px!important;transform:none!important;box-shadow:none!important;width:100%!important;height:200px!important;min-height:0!important}
+body.nk-editorial-page .nk-masthead-picture>img,body.nk-editorial-page .premium-page-art>img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important}
+body.nk-editorial-page .premium-page-art:after{display:none!important}
+body.nk-editorial-home .portal-gallery-campus{margin:0!important;cursor:default!important;border-radius:18px 44px 18px 18px!important}
+body.nk-editorial-home .portal-gallery-campus img{object-position:50% 45%!important}
+body.nk-editorial-home .portal-gallery-campus:hover img{transform:none!important}
+@media(max-width:740px){body.nk-editorial-page .nk-masthead-picture,body.nk-editorial-page .premium-page-art{height:185px!important}}
