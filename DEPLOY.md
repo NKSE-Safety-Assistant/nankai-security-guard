@@ -1,30 +1,81 @@
 # 部署说明
 
-机器人菜单可以链接到 `/index.html` 学生首页，也可以链接到 `/tasks.html`、`/quiz.html` 或 `/scenarios.html`。原有 `/knowledge.html` 入口会转到新版首页。Node.js 服务会先验证学生身份，授权后返回对应页面。应急求助入口为 `/help.html`，工作人员入口为 `/admin-login.html`。
+## 1. 准备环境
 
-前端样式和脚本分别位于 `assets/css` 和 `assets/js`。GitHub Pages 用于静态演示，学生专题使用 `data/student-topics.json`。飞书登录回调和学习记录由 Node.js 与 MySQL 提供。
+- Node.js 18+；持续集成检查 Node.js 22 和 24。
+- MySQL 8.0+，同时安装 `mysql` 命令行客户端。本项目通过客户端执行 SQL，无需安装 Node.js MySQL 驱动。
+- 服务器对外使用 HTTPS 域名；本地默认为 http://localhost:8021。
 
-## 工作人员飞书网页登录
+运行 `npm ci` 安装开发检查工具，运行时只使用 Node.js 内置模块。
 
-1. 在南开大学飞书组织下创建并发布企业自建应用，将管理员、编辑员和审核员加入应用可用范围。在「开发配置 → 安全设置」登记与 `FEISHU_REDIRECT_URI` 完全一致的重定向 URL。生产环境使用站点的 HTTPS 域名。本地联调时，如果开放平台接受本地地址，可登记 `http://localhost:8021/api/auth/callback`，并用 `http://localhost:8021` 打开本站。浏览器访问的主机名和回调主机名须一致。
-2. 参考 `.env.example`，在当前项目的 `.env` 填写下列配置。`FEISHU_TENANT_KEY` 可留空，填入南开大学组织的 `tenant_key` 后会额外校验租户。`SESSION_SECRET` 可用 `node -p "require('node:crypto').randomBytes(32).toString('hex')"` 生成。`FEISHU_SCOPE` 可留空，应用需要额外业务权限时再按需填写。正式开放前确认工作人员已修改默认密码。
+## 2. 生成配置
 
-   ```dotenv
-   FEISHU_APP_ID=
-   FEISHU_APP_SECRET=
-   FEISHU_TENANT_KEY=
-   PUBLIC_BASE_URL=http://localhost:8021
-   FEISHU_REDIRECT_URI=http://localhost:8021/api/auth/callback
-   SESSION_SECRET=
-   ```
+```sh
+npm run setup
+```
 
-3. 以 MySQL 模式运行 `npm start`，打开 `/admin-login.html`，选择身份并点击「飞书授权登录」。首次授权时，「无工作台权限」页面会显示该应用返回的飞书 `open_id`。用现有管理员账号进入「角色管理」，绑定飞书用户 ID 并启用相应角色。后端确认账号已绑定、已启用且有对应角色后才签发本站会话。更换 App ID 时，同一个人的 `open_id` 可能变化，需要重新核对关联。
-4. 用已授权工作人员、未绑定账号、停用账号和选择了错误角色的工作人员分别验收。只有已启用且角色匹配的账号能进入对应工作台。如果填写了 `FEISHU_TENANT_KEY`，另需验证租户不匹配时会拒绝登录。站点升级后已有会话需重新登录。OAuth 发起和回调由同一个 Node.js 进程处理。
+已有 `.env` 不会被覆盖。首次生成时，会产生独立的 `SESSION_SECRET` 和管理员初始密码。编辑 `.env`：
 
-## 学生飞书登录
+| 配置 | 用途 |
+| --- | --- |
+| DB_MODE | 完整功能设为 mysql |
+| MYSQL_CLI | mysql 命令的名称或完整路径 |
+| MYSQL_HOST / MYSQL_PORT | 数据库连接地址 |
+| MYSQL_USER / MYSQL_PASSWORD | 本环境数据库账号 |
+| MYSQL_DATABASE | 本项目数据库名，只使用字母、数字、下划线 |
+| HOST / PORT | HTTP 监听地址与端口 |
+| PUBLIC_BASE_URL | 浏览器访问站点的地址 |
+| ADMIN_USERNAME / ADMIN_PASSWORD | 空库初始化的管理员账号 |
+| SESSION_SECRET | 会话签名密钥，不少于 32 个字符 |
+| FEISHU_APP_ID / FEISHU_APP_SECRET | 飞书企业自建应用凭据 |
+| FEISHU_REDIRECT_URI | 飞书授权回调地址 |
+| FEISHU_TENANT_KEY | 选填，限制飞书组织 |
 
-把飞书机器人菜单里的日常学习链接设为 Node.js 服务的 HTTPS 地址加 `/knowledge.html`，并登记同一域名下的 `/api/auth/callback`。应用可用范围需要覆盖目标学生。首次进入时跳转飞书授权，授权成功后按 `open_id` 自动建立学习档案。学生首次查看学习任务时填写学段和入学年份，已有资料的学生直接查看匹配任务。学生身份只用于学习，工作人员权限由「角色管理」单独授权。
+Windows 若未把 MySQL 加入 PATH，可以设置 `MYSQL_CLI=C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe`。不要复制其他电脑上的磁盘路径。`.env` 仅保存在部署环境，不上传到 GitHub。
 
-个人成绩和任务完成情况按飞书账号保存。原有访客答题数据保留在数据库中，个人学习统计忽略这些记录。
+## 3. 初始化数据库
 
-飞书接口参考 [获取访问凭证](https://open.feishu.cn/document/server-docs/api-call-guide/calling-process/get-access-token?lang=zh-CN) 和 [获取 user_access_token](https://open.feishu.cn/document/uAjLw4CM/ukTMukTMukTM/authentication-management/access-token/get-user-access-token)。
+```sh
+npm run db:init
+```
+
+脚本创建指定数据库。仅当该数据库没有表时，导入 `database/nankai_security_guard_public_seed.sql`；已有数据库跳过 SQL 种子的重建操作，再补充所需结构。
+
+公开种子提供题库、案例、来源和任务，不含工作人员账号、学生身份、个人答题记录和消息状态。首次初始化会根据 `.env` 创建管理员账号。已有管理员不会因为修改 `.env` 而重设密码。
+
+新增结构包括 `student_profiles.center_revision`、`student_center_notifications`。原有 `student_notifications` 保留用于管理员任务提醒；旧版个人中心消息会保留已读状态迁移到新表。现有学生资料和学习记录保留。
+
+## 4. 配置飞书
+
+在飞书组织中创建企业自建应用，把目标学生与工作人员加入可用范围，在安全设置中登记与 `FEISHU_REDIRECT_URI` 完全相同的回调地址。
+
+本地配置示例：
+
+```dotenv
+PUBLIC_BASE_URL=http://localhost:8021
+FEISHU_REDIRECT_URI=http://localhost:8021/api/auth/callback
+```
+
+如果飞书平台不接受本地地址，使用可访问的 HTTPS 域名，并同步修改这两项。浏览器入口和回调主机名应一致。学生首次授权后自动建立档案；工作人员权限在管理员后台绑定和维护。
+
+## 5. 启动与验证
+
+```sh
+npm start
+```
+
+打开 `/api/health` 确认 `databaseMode` 为 `mysql`，打开 `/admin-login.html` 用 `.env` 中的管理员账号登录。学生访问 `/`、`/profile.html` 和 `/notifications.html` 时需要飞书授权。
+
+JSON 模式仅保留有限旧功能，不会关闭学生身份认证。完整个人中心、消息和任务记录需要 MySQL；错题模块保留原实现。GitHub Pages 不能运行 Node.js 或 MySQL。
+
+运行 `npm test` 做离线检查；真实数据库验证方式见 [开发说明](docs/DEVELOPMENT.md)。飞书应用配置完成后，仍需使用实际学生及工作人员账号验收授权流程。
+
+## 6. 数据备份与公开导出
+
+数据库运行数据由部署环境自行备份，不放在仓库。公开导出使用：
+
+```sh
+npm run db:export-public
+```
+
+导出器只写入公开内容表的数据；账号、学生资料、答题明细、通知和错题掌握状态仅导出空表结构。导出后运行 `npm run check:release` 再上传。

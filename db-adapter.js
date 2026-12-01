@@ -4,26 +4,7 @@ const crypto = require("crypto");
 const { spawnSync } = require("child_process");
 
 const root = __dirname;
-const envPaths = [path.join(root, ".env"), path.join(root, "..", ".env")];
-
-function loadLocalEnv() {
-  for (const envPath of envPaths) {
-    if (!fs.existsSync(envPath)) continue;
-    const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith("#")) continue;
-      const match = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/);
-      if (!match) continue;
-      const key = match[1];
-      let value = match[2].trim();
-      if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
-      if (!Object.prototype.hasOwnProperty.call(process.env, key)) process.env[key] = value;
-    }
-  }
-}
-
-loadLocalEnv();
+require("./lib/env").loadProjectEnv();
 
 function mysqlEnabled() {
   return String(process.env.DB_MODE || "json").toLowerCase() === "mysql";
@@ -300,6 +281,20 @@ function initMysqlSchema() {
       KEY idx_student_notification_task (task_id)
     ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
   `);
+  const earlierCenterSchema = Number(mysqlExec("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='student_notifications' AND column_name='event_key';").trim());
+  if (earlierCenterSchema) {
+    const centerTableExists = Number(mysqlExec("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='student_center_notifications';").trim());
+    if (centerTableExists) throw new Error("检测到重复的学生消息表，请先核对迁移状态；现有消息未删除。");
+    mysqlExec(`RENAME TABLE student_notifications TO student_center_notifications;
+      CREATE TABLE student_notifications (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        student_feishu_user_id VARCHAR(128) NOT NULL, task_id VARCHAR(64) NOT NULL DEFAULT '',
+        title VARCHAR(255) NOT NULL, message TEXT NOT NULL, status VARCHAR(32) NOT NULL DEFAULT 'unread',
+        created_at DATETIME NOT NULL, read_at DATETIME NULL,
+        KEY idx_student_notification_user (student_feishu_user_id, created_at),
+        KEY idx_student_notification_task (task_id)
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`);
+  }
   ensureMysqlColumn("admin_users", "username", "VARCHAR(64) NULL AFTER feishu_user_id");
   ensureMysqlColumn("quiz_questions", "answer_json", "TEXT NULL");
   ensureMysqlColumn("quiz_attempt_answers", "selected_answers_json", "TEXT NULL");
@@ -615,11 +610,12 @@ function deleteMysqlQuizTask(id) {
 
 function insertMysqlQuizAttempt(attempt, answers = []) {
   initMysqlSchema();
-  mysqlExec("INSERT INTO quiz_attempts (id, task_id, student_feishu_user_id, student_name, score, total_questions, correct_count, completed_at) VALUES (" +
+  let statements = "START TRANSACTION;\nINSERT INTO quiz_attempts (id, task_id, student_feishu_user_id, student_name, score, total_questions, correct_count, completed_at) VALUES (" +
     sqlString(attempt.id) + ", " + (attempt.taskId ? sqlString(attempt.taskId) : "NULL") + ", " + sqlString(attempt.studentFeishuUserId) + ", " +
-    sqlString(attempt.studentName) + ", " + Number(attempt.score) + ", " + Number(attempt.totalQuestions) + ", " + Number(attempt.correctCount) + ", NOW());");
-  for (const answer of answers) mysqlExec("INSERT INTO quiz_attempt_answers (attempt_id, question_id, category, selected_answer, correct_answer, selected_answers_json, correct_answers_json, is_correct) VALUES (" +
-    sqlString(attempt.id) + ", " + sqlString(answer.questionId) + ", " + sqlString(answer.category) + ", " + Number(Array.isArray(answer.selectedAnswer) ? answer.selectedAnswer[0] : answer.selectedAnswer) + ", " + Number(Array.isArray(answer.correctAnswer) ? answer.correctAnswer[0] : answer.correctAnswer) + ", " + sqlString(JSON.stringify(answer.selectedAnswer)) + ", " + sqlString(JSON.stringify(answer.correctAnswer)) + ", " + (answer.isCorrect ? 1 : 0) + ");");
+    sqlString(attempt.studentName) + ", " + Number(attempt.score) + ", " + Number(attempt.totalQuestions) + ", " + Number(attempt.correctCount) + ", NOW());\n";
+  for (const answer of answers) statements += "INSERT INTO quiz_attempt_answers (attempt_id, question_id, category, selected_answer, correct_answer, selected_answers_json, correct_answers_json, is_correct) VALUES (" +
+    sqlString(attempt.id) + ", " + sqlString(answer.questionId) + ", " + sqlString(answer.category) + ", " + Number(Array.isArray(answer.selectedAnswer) ? answer.selectedAnswer[0] : answer.selectedAnswer) + ", " + Number(Array.isArray(answer.correctAnswer) ? answer.correctAnswer[0] : answer.correctAnswer) + ", " + sqlString(JSON.stringify(answer.selectedAnswer)) + ", " + sqlString(JSON.stringify(answer.correctAnswer)) + ", " + (answer.isCorrect ? 1 : 0) + ");\n";
+  mysqlExec(statements + "COMMIT;");
 }
 
 function readMysqlQuizAttempts(taskId = "") {
@@ -744,6 +740,7 @@ function writeMysqlDatabase(database) {
 }
 
 module.exports = {
+  mysqlExec,
   mysqlEnabled,
   mysqlConfig,
   initMysqlSchema,

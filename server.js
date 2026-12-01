@@ -4,28 +4,12 @@ const path = require("path");
 const crypto = require("crypto");
 const zlib = require("zlib");
 
-function loadLocalEnv() {
-  const envPaths = [path.join(__dirname, ".env"), path.join(__dirname, "..", ".env")];
-  for (const envPath of envPaths) {
-    if (!fs.existsSync(envPath)) continue;
-    const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith("#")) continue;
-      const index = trimmed.indexOf("=");
-      if (index < 0) continue;
-      const key = trimmed.slice(0, index).trim();
-      const value = trimmed.slice(index + 1).trim();
-      if (key && process.env[key] === undefined) process.env[key] = value;
-    }
-  }
-}
-
-loadLocalEnv();
+require("./lib/env").loadProjectEnv();
 const dbAdapter = require("./db-adapter");
+const studentCenter = require("./student-center")({ dbAdapter, requireApiRole, readRequestBody, sendJson, eligibleQuizTasks });
 
-const port = Number(process.env.PORT || 8000);
-const host = "0.0.0.0";
+const port = Number(process.env.PORT || 8021);
+const host = process.env.HOST || "0.0.0.0";
 const root = __dirname;
 const dataDir = path.join(root, "data");
 const seedPath = path.join(dataDir, "safety-cases.json");
@@ -47,6 +31,13 @@ const publicFiles = new Set([
   "/staff-readable.css", "/staff-workspace.css",
   "/data/safety-cases.json", "/data/quiz-questions.json", "/data/demo-learning-tasks.json", "/data/student-topics.json"
 ]);
+// Old bookmarked asset URLs redirect to the single maintained copy in assets/.
+const legacyAssets = Object.fromEntries([
+  "app.js", "admin-tasks.js", "case-workspace.js", "staff-workspace.js", "static-auth-guard.js",
+  "styles.css", "admin-tasks.css", "case-workspace.css", "deck-admin.css", "deck-cases.css",
+  "deck-shell.css", "deck-tokens.css", "help-center.css", "preview-unify.css", "staff-login.css",
+  "staff-readable.css", "staff-workspace.css"
+].map(name => ["/" + name, "/assets/" + (name.endsWith(".js") ? "js/" : "css/") + name]));
 const oauthLifetime = 300;
 const oauthStates = new Map();
 const temporarySessionKey = crypto.randomBytes(32);
@@ -1424,13 +1415,15 @@ function eligibleQuizTasks(session, profile) {
 }
 
 async function handleApi(request, response, url) {
+  if (await studentCenter.handle(request, response, url)) return true;
   if (url.pathname === "/api/health" && request.method === "GET") {
     sendJson(response, 200, {
       service: "nankai-security-guard",
       status: "ok",
       databaseMode: dbAdapter.mysqlEnabled() ? "mysql" : "json",
       authenticationRequired: true,
-      studentAuthenticationRequired: true
+      studentAuthenticationRequired: true,
+      studentLoginConfigured: Boolean(feishuAuthConfig().appId && feishuAuthConfig().appSecret)
     });
     return true;
   }
@@ -2158,6 +2151,10 @@ const server = http.createServer(async (request, response) => {
     let requestedPath = decodeURIComponent(requestUrl.pathname);
     if (requestedPath === "/help/") requestedPath = "/help/index.html";
     if (requestedPath === "/") requestedPath = "/index.html";
+    if (Object.hasOwn(legacyAssets, requestedPath)) {
+      redirect(response, legacyAssets[requestedPath]);
+      return;
+    }
     if (Object.hasOwn(protectedPages, requestedPath)) {
       const role = protectedPages[requestedPath];
       if (!roleAllowed(readSession(request), role)) {
@@ -2172,6 +2169,7 @@ const server = http.createServer(async (request, response) => {
     }
     sendFile(response, path.join(root, requestedPath));
   } catch (error) {
+    if (!error.statusCode) console.error("请求处理失败", request.url?.split("?")[0], error.stack);
     sendJson(response, error.statusCode || 500, { error: error.statusCode ? error.message : "服务器处理失败" });
   }
 });
