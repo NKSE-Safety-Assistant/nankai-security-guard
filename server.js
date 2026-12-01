@@ -3,6 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const zlib = require("zlib");
+const ExcelJS = require("exceljs");
 
 require("./lib/env").loadProjectEnv();
 const dbAdapter = require("./db-adapter");
@@ -1384,7 +1385,62 @@ function parseMultipartUpload(buffer, contentType) {
     }
     offset = next + boundary.length;
   }
-  throw new Error("未找到要上传的题库文件");
+  throw new Error("未找到要上传的文件");
+}
+
+function parseCsvRows(text) {
+  const rows = []; let row = [], cell = "", quoted = false;
+  const source = String(text || "").replace(/^\uFEFF/, "");
+  for (let index = 0; index < source.length; index++) {
+    const char = source[index];
+    if (quoted && char === '"' && source[index + 1] === '"') { cell += '"'; index++; continue; }
+    if (char === '"') { quoted = !quoted; continue; }
+    if (!quoted && char === ',') { row.push(cell.trim()); cell = ""; continue; }
+    if (!quoted && (char === '\n' || char === '\r')) {
+      if (char === '\r' && source[index + 1] === '\n') index++;
+      row.push(cell.trim()); cell = "";
+      if (row.some(Boolean)) rows.push(row); row = []; continue;
+    }
+    cell += char;
+  }
+  row.push(cell.trim()); if (row.some(Boolean)) rows.push(row);
+  return rows;
+}
+
+function studentProfilesFromRows(rows) {
+  if (rows.length < 2) throw new Error("文件中没有学生数据");
+  const aliases = { grade: ["年级"], college: ["学院"], major: ["专业"], studentNumber: ["学号"], name: ["姓名"], feishuUserId: ["飞书号", "飞书用户ID", "飞书用户 ID"], studyStage: ["培养层次", "学生类型", "学历层次"] };
+  const headers = rows[0].map((value) => value.replace(/\s/g, ""));
+  const index = {}; for (const [key, names] of Object.entries(aliases)) index[key] = headers.findIndex((header) => names.map((name) => name.replace(/\s/g, "")).includes(header));
+  const requiredKeys = ["studyStage", "grade", "college", "major", "studentNumber", "name", "feishuUserId"];
+  for (const key of requiredKeys) if (index[key] < 0) throw new Error(`文件缺少“${aliases[key][0]}”列，整份文件未导入`);
+  const profiles = []; const errors = []; const studentNumbers = new Set(); const feishuIds = new Set();
+  rows.slice(1).forEach((columns, rowIndex) => {
+    const value = (key) => String(columns[index[key]] || "").trim();
+    const profile = { grade: value("grade").replace(/级$/, ""), college: value("college"), major: value("major"), studentNumber: value("studentNumber"), name: value("name"), feishuUserId: value("feishuUserId"), studyStage: value("studyStage"), status: "active" };
+    const missing = requiredKeys.filter((key) => !value(key)).map((key) => aliases[key][0]);
+    if (missing.length) errors.push(`第 ${rowIndex + 2} 行缺少：${missing.join("、")}`);
+    if (profile.grade && !/^20\d{2}$/.test(profile.grade)) errors.push(`第 ${rowIndex + 2} 行年级须为四位年份，例如 2026`);
+    if (profile.studyStage && !["本科生", "研究生"].includes(profile.studyStage)) errors.push(`第 ${rowIndex + 2} 行培养层次须填写本科生或研究生`);
+    if (profile.studentNumber && studentNumbers.has(profile.studentNumber)) errors.push(`第 ${rowIndex + 2} 行学号与文件内其他学生重复`);
+    if (profile.feishuUserId && feishuIds.has(profile.feishuUserId)) errors.push(`第 ${rowIndex + 2} 行飞书号与文件内其他学生重复`);
+    studentNumbers.add(profile.studentNumber); feishuIds.add(profile.feishuUserId); profiles.push(profile);
+  });
+  if (!profiles.length) throw new Error("文件中没有学生数据");
+  if (errors.length) throw new Error(`校验失败，整份文件未导入：${errors.slice(0, 8).join("；")}${errors.length > 8 ? `；另有 ${errors.length - 8} 项错误` : ""}`);
+  return profiles;
+}
+
+function studentProfilesFromCsv(buffer) { return studentProfilesFromRows(parseCsvRows(buffer.toString("utf8"))); }
+
+async function studentProfilesFromExcel(buffer) {
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(buffer);
+  const sheet = workbook.worksheets[0];
+  if (!sheet) throw new Error("Excel 文件中没有工作表");
+  const rows = [];
+  sheet.eachRow({ includeEmpty: false }, (row) => rows.push(row.values.slice(1).map((value) => String(value?.text || value || "").trim())));
+  return studentProfilesFromRows(rows);
 }
 
 function eligibleQuizTasks(session, profile) {
@@ -1632,6 +1688,75 @@ async function handleApi(request, response, url) {
     persistQuizBank(document);
     sendJson(response, 200, { ok: true, ...quizBankSummary(document) });
     return true;
+  }
+
+  if (url.pathname === "/api/admin/students/template" && request.method === "GET") {
+    if (!requireApiRole(request, response, "admin")) return true;
+    const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet("学生信息");
+    sheet.columns = [{ header: "培养层次", key: "studyStage", width: 14 }, { header: "年级", key: "grade", width: 12 }, { header: "学院", key: "college", width: 22 }, { header: "专业", key: "major", width: 24 }, { header: "学号", key: "studentNumber", width: 18 }, { header: "姓名", key: "name", width: 14 }, { header: "飞书号", key: "feishuUserId", width: 28 }];
+    sheet.addRow({ studyStage: "本科生", grade: "2026", college: "计算机学院", major: "计算机科学与技术", studentNumber: "26100001", name: "张三", feishuUserId: "ou_xxxxxxxxxxxxxxxx" });
+    sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } }; sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF7A0B6E" } }; sheet.views = [{ state: "frozen", ySplit: 1 }]; sheet.autoFilter = "A1:G1";
+    for (let row = 2; row <= 1000; row++) {
+      sheet.getCell(`A${row}`).dataValidation = { type: "list", allowBlank: false, formulae: ['"本科生,研究生"'], showErrorMessage: true, errorTitle: "必填项", error: "请选择本科生或研究生" };
+      sheet.getCell(`B${row}`).dataValidation = { type: "whole", operator: "between", allowBlank: false, formulae: [2000, 2100], showErrorMessage: true, errorTitle: "年级格式不正确", error: "请输入四位年级，例如 2026" };
+      for (const column of ["C", "D", "E", "F", "G"]) sheet.getCell(`${column}${row}`).dataValidation = { type: "custom", allowBlank: false, formulae: [`LEN(TRIM(${column}${row}))>0`], showErrorMessage: true, errorTitle: "必填项", error: "该单元格不能为空" };
+    }
+    const guide = workbook.addWorksheet("填写说明"); guide.columns = [{ width: 18 }, { width: 72 }]; guide.addRows([["填写要求", "说明"], ["必填字段", "培养层次、年级、学院、专业、学号、姓名和飞书号全部必填。"], ["培养层次", "只能填写“本科生”或“研究生”。"], ["年级", "填写四位年份，例如 2026，不要填写“2026级”。"], ["飞书号", "填写学生实际的飞书用户 ID，通常以 ou_ 开头，用于关联登录身份和答题记录。"], ["上传规则", "任意一行信息不全或格式错误，整份文件都不会导入。"]]); guide.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } }; guide.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF7A0B6E" } };
+    const content = await workbook.xlsx.writeBuffer();
+    response.writeHead(200, { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": "attachment; filename*=UTF-8''" + encodeURIComponent("学生信息导入模板.xlsx") });
+    response.end(Buffer.from(content)); return true;
+  }
+
+  if (url.pathname === "/api/admin/students" && request.method === "GET") {
+    if (!requireApiRole(request, response, "admin")) return true;
+    sendJson(response, 200, { students: dbAdapter.readMysqlStudentProfiles() }); return true;
+  }
+
+  if (url.pathname === "/api/admin/students" && request.method === "POST") {
+    if (!requireApiRole(request, response, "admin")) return true;
+    try { const student = dbAdapter.saveMysqlStudentProfile(await readRequestBody(request)); sendJson(response, 200, { student, students: dbAdapter.readMysqlStudentProfiles() }); }
+    catch (error) { sendJson(response, error.statusCode || 422, { error: error.message || "学生档案保存失败" }); }
+    return true;
+  }
+
+  if (url.pathname === "/api/admin/students/import" && request.method === "POST") {
+    if (!requireApiRole(request, response, "admin")) return true;
+    try {
+      const raw = await readRawRequestBody(request);
+      const upload = parseMultipartUpload(raw, request.headers["content-type"]);
+      if (!/\.(xlsx|csv)$/i.test(upload.fileName)) throw new Error("请上传 Excel .xlsx 或 CSV 文件");
+      const profiles = /\.xlsx$/i.test(upload.fileName) ? await studentProfilesFromExcel(upload.buffer) : studentProfilesFromCsv(upload.buffer); const saved = [];
+      for (const profile of profiles) saved.push(dbAdapter.saveMysqlStudentProfile(profile));
+      sendJson(response, 200, { ok: true, importedCount: saved.length, students: dbAdapter.readMysqlStudentProfiles() });
+    } catch (error) { sendJson(response, error.statusCode || 422, { error: error.message || "学生信息导入失败" }); }
+    return true;
+  }
+
+  if (url.pathname === "/api/admin/students/batch" && request.method === "POST") {
+    if (!requireApiRole(request, response, "admin")) return true;
+    try {
+      const body = await readRequestBody(request); const ids = Array.isArray(body.ids) ? body.ids : [];
+      if (!ids.length) throw new Error("请至少选择一名学生");
+      if (body.action === "delete") {
+        const deletedCount = dbAdapter.deleteMysqlStudentProfiles(ids);
+        sendJson(response, 200, { ok: true, deletedCount, students: dbAdapter.readMysqlStudentProfiles() }); return true;
+      }
+      const allowed = {}; for (const key of ["studyStage", "grade", "college", "major", "status"]) if (body.changes && Object.prototype.hasOwnProperty.call(body.changes, key)) allowed[key] = String(body.changes[key]).trim();
+      if (!Object.keys(allowed).length) throw new Error("请选择至少一个要批量修改的字段");
+      if (allowed.studyStage !== undefined && !["本科生", "研究生"].includes(allowed.studyStage)) throw new Error("培养层次须为本科生或研究生");
+      if (allowed.grade !== undefined && !/^20\d{2}$/.test(allowed.grade.replace(/级$/, ""))) throw new Error("年级须为四位年份，例如 2026");
+      if (["college", "major"].some((key) => allowed[key] !== undefined && !allowed[key])) throw new Error("学院或专业不能为空");
+      const updatedCount = dbAdapter.updateMysqlStudentProfiles(ids, allowed);
+      sendJson(response, 200, { ok: true, updatedCount, students: dbAdapter.readMysqlStudentProfiles() });
+    } catch (error) { sendJson(response, error.statusCode || 422, { error: error.message || "批量操作失败" }); }
+    return true;
+  }
+
+  const deleteStudentMatch = url.pathname.match(/^\/api\/admin\/students\/(\d+)$/);
+  if (deleteStudentMatch && request.method === "DELETE") {
+    if (!requireApiRole(request, response, "admin")) return true;
+    const student = dbAdapter.deleteMysqlStudentProfile(Number(deleteStudentMatch[1]));
+    sendJson(response, student ? 200 : 404, student ? { ok: true, students: dbAdapter.readMysqlStudentProfiles() } : { error: "学生档案不存在" }); return true;
   }
 
   if (url.pathname === "/api/admin/quiz-overview" && request.method === "GET") {

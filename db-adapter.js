@@ -475,6 +475,72 @@ function readMysqlStudentProfiles() {
   });
 }
 
+function saveMysqlStudentProfile(profile) {
+  initMysqlSchema();
+  const id = Number(profile.id) || 0;
+  const name = String(profile.name || "").trim();
+  const college = String(profile.college || "").trim();
+  const major = String(profile.major || "").trim();
+  const studentNumber = String(profile.studentNumber || "").trim();
+  const grade = String(profile.grade || "").trim().replace(/级$/, "");
+  const feishuUserId = String(profile.feishuUserId || "").trim();
+  const studyStage = String(profile.studyStage || "").trim();
+  const status = profile.status === "paused" ? "paused" : "active";
+  if (!name || !college || !major || !studentNumber || !grade || !feishuUserId || !studyStage) throw new Error("学生档案字段不完整");
+  const duplicate = mysqlExec("SELECT id FROM student_profiles WHERE (student_number = " + sqlString(studentNumber) + " OR feishu_user_id = " + sqlString(feishuUserId) + ")" + (id ? " AND id <> " + id : "") + " LIMIT 1;").trim();
+  if (duplicate && (!id || Number(duplicate) !== id)) {
+    if (!id) {
+      mysqlExec("UPDATE student_profiles SET name = " + sqlString(name) + ", college = " + sqlString(college) + ", major = " + sqlString(major) + ", student_number = " + sqlString(studentNumber) + ", grade = " + sqlString(grade) + ", feishu_user_id = " + sqlString(feishuUserId) + ", study_stage = " + sqlString(studyStage) + ", status = " + sqlString(status) + ", updated_at = NOW() WHERE id = " + Number(duplicate) + ";");
+      return findMysqlStudentProfileById(Number(duplicate));
+    }
+    const error = new Error("学号或飞书号已被其他学生使用"); error.statusCode = 409; throw error;
+  }
+  if (id) {
+    mysqlExec("UPDATE student_profiles SET name = " + sqlString(name) + ", college = " + sqlString(college) + ", major = " + sqlString(major) + ", student_number = " + sqlString(studentNumber) + ", grade = " + sqlString(grade) + ", feishu_user_id = " + sqlString(feishuUserId) + ", study_stage = " + sqlString(studyStage) + ", status = " + sqlString(status) + ", updated_at = NOW() WHERE id = " + id + ";");
+    return findMysqlStudentProfileById(id);
+  }
+  mysqlExec("INSERT INTO student_profiles (name, college, major, student_number, grade, feishu_user_id, study_stage, status) VALUES (" + [name, college, major, studentNumber, grade, feishuUserId, studyStage, status].map(sqlString).join(", ") + ");");
+  return findMysqlStudentProfileByFeishuId(feishuUserId);
+}
+
+function findMysqlStudentProfileById(id) {
+  const output = mysqlExec("SELECT id, name, college, major, gender, student_number, grade, feishu_user_id, study_stage, status, COALESCE(DATE_FORMAT(last_login_at, '%Y-%m-%d %H:%i:%s'), '') FROM student_profiles WHERE id = " + Number(id) + " LIMIT 1;").trim();
+  if (!output) return null;
+  const [profileId, name, college, major, gender, studentNumber, grade, feishuUserId, studyStage, status, lastLoginAt] = output.split("\t");
+  return { id: Number(profileId), name, college, major, gender, studentNumber, grade, feishuUserId, studyStage, status, lastLoginAt };
+}
+
+function deleteMysqlStudentProfile(id) {
+  initMysqlSchema();
+  const existing = findMysqlStudentProfileById(id);
+  if (!existing) return null;
+  mysqlExec("DELETE FROM student_profiles WHERE id = " + Number(id) + ";");
+  return existing;
+}
+
+function updateMysqlStudentProfiles(ids, changes = {}) {
+  initMysqlSchema();
+  const safeIds = [...new Set((ids || []).map(Number).filter((id) => Number.isInteger(id) && id > 0))];
+  if (!safeIds.length) return 0;
+  const fields = [];
+  if (changes.studyStage !== undefined) fields.push("study_stage = " + sqlString(String(changes.studyStage).trim()));
+  if (changes.grade !== undefined) fields.push("grade = " + sqlString(String(changes.grade).trim().replace(/级$/, "")));
+  if (changes.college !== undefined) fields.push("college = " + sqlString(String(changes.college).trim()));
+  if (changes.major !== undefined) fields.push("major = " + sqlString(String(changes.major).trim()));
+  if (changes.status !== undefined) fields.push("status = " + sqlString(changes.status === "paused" ? "paused" : "active"));
+  if (!fields.length) return 0;
+  mysqlExec("UPDATE student_profiles SET " + fields.join(", ") + ", updated_at = NOW() WHERE id IN (" + safeIds.join(",") + ");");
+  return safeIds.length;
+}
+
+function deleteMysqlStudentProfiles(ids) {
+  initMysqlSchema();
+  const safeIds = [...new Set((ids || []).map(Number).filter((id) => Number.isInteger(id) && id > 0))];
+  if (!safeIds.length) return 0;
+  mysqlExec("DELETE FROM student_profiles WHERE id IN (" + safeIds.join(",") + ");");
+  return safeIds.length;
+}
+
 function insertMysqlStudentNotifications(items = []) {
   initMysqlSchema();
   for (const item of items) mysqlExec("INSERT INTO student_notifications (student_feishu_user_id, task_id, title, message, status, created_at) VALUES (" + sqlString(item.studentFeishuUserId) + ", " + sqlString(item.taskId || "") + ", " + sqlString(item.title || "学习任务提醒") + ", " + sqlString(item.message || "") + ", 'unread', NOW());");
@@ -765,6 +831,11 @@ module.exports = {
   upsertMysqlStudentProfile,
   findMysqlStudentProfileByFeishuId,
   readMysqlStudentProfiles,
+  saveMysqlStudentProfile,
+  findMysqlStudentProfileById,
+  deleteMysqlStudentProfile,
+  updateMysqlStudentProfiles,
+  deleteMysqlStudentProfiles,
   insertMysqlStudentNotifications,
   readMysqlStudentNotifications,
   findMysqlStudentByFeishuId,
