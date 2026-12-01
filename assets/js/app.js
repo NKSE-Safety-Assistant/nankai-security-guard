@@ -946,7 +946,7 @@ function submitQuizAnswer(selected) {
   });
 
   const isCorrect = JSON.stringify([...selected].sort()) === JSON.stringify([...correctAnswers].sort());
-  quizAttempts.push({ ...current, selectedAnswer: selected, correct: isCorrect });
+  quizAttempts.push({ ...current, selectedAnswer: selected, correct: isCorrect }); if (typeof window !== "undefined" && window.NKMistakes) NKMistakes.recordResult({ question: current, selected, correct: isCorrect }).catch(() => {});
   nextQuestion.textContent = "下一题";
   quizFeedback.className = `quiz-feedback is-result ${isCorrect ? "correct" : "wrong"}`;
   quizFeedback.replaceChildren();

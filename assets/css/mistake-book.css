@@ -1,0 +1,29 @@
+/* 错题本页面样式:只新增以 mistake- 开头的类,不改动已有样式 */
+.mistake-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
+.mistake-stat-value{font-size:30px;word-break:break-all}
+.mistake-filters{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.mistake-filters button{border:1px solid #e2d6e8;background:#fff;color:#553368;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;min-height:44px}
+.mistake-filters button[aria-pressed="true"]{background:#563570;border-color:#563570;color:#fff}
+.mistake-item{padding:20px 0}
+.mistake-item .nk-row{justify-content:flex-start;gap:12px;flex-wrap:wrap}
+.mistake-item strong{font-size:16px;line-height:1.7;white-space:normal}
+.mistake-tag-done{background:#eaf5ec;color:#2f6b3c}
+.mistake-options{margin:12px 0}
+.mistake-opt{padding:9px 12px;border-radius:9px;border:1px solid #ece4f0;margin:6px 0;font-size:13px;color:#4b3a54;background:#fff}
+.mistake-opt.is-correct{border-color:#7fb58a;background:#eef8f0;color:#245c30}
+.mistake-opt.is-wrong{border-color:#d99a9a;background:#fbeeee;color:#7a2a2a}
+.mistake-feedback{margin:10px 0;padding:10px 12px;border-radius:9px;font-size:13px;line-height:1.7}
+.mistake-feedback.ok{background:#eef8f0;color:#245c30}
+.mistake-feedback.bad{background:#fbeeee;color:#7a2a2a}
+.mistake-answer{margin:12px 0;padding:14px;border:1px dashed #d9c9e2;border-radius:12px;background:#fdfbfe}
+.mistake-answer .nk-quiz-opt{margin:7px 0}
+.mistake-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.mistake-actions .nk-btn{font-size:12px;padding:9px 13px;min-height:44px}.mistake-session .nk-btn,.mistake-answer .nk-btn{min-height:44px}
+.mistake-session{padding:20px 0}
+.mistake-session strong{font-size:16px;line-height:1.7}
+.mistake-session .nk-row{justify-content:space-between;flex-wrap:wrap;gap:12px}
+.mistake-summary{padding:20px 0}
+.mistake-summary strong{display:block;font-size:16px;margin:10px 0}
+.mistake-summary-item{margin:4px 0;color:#7a2a2a;font-size:13px}
+@media(max-width:900px){.mistake-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.mistake-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}.mistake-stats .nk-panel{padding:14px}.mistake-stat-value{font-size:24px}}
