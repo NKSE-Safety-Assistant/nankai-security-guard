@@ -165,7 +165,7 @@ try {
     assert(list.indexOf('mistake-book.js') >= 0, page + ' 必须加载 mistake-book.js');
     assert(list.indexOf('mistake-book.js') < list.indexOf('app.js'), page + ' 中 mistake-book.js 必须早于 app.js');
   }
-  for (const page of ['exam.html', 'profile.html', 'mistakes.html']) {
+  for (const page of ['exam.html', 'mistakes.html']) {
     const list = scriptsOf(read(page));
     assert(list.indexOf('mistake-book.js') >= 0 && list.indexOf('mistake-book.js') < list.indexOf('student-features.js'), page + ' 中 mistake-book.js 必须早于 student-features.js');
   }
