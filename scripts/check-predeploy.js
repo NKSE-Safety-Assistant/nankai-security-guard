@@ -60,7 +60,8 @@ function checkQuestionsAndStaticTask() {
 function checkDeploymentFiles() {
   const required = [
     'server.js', 'db-adapter.js', 'knowledge.html', 'admin-login.html', 'admin.html', 'editor.html', 'reviewer.html',
-    'assets/css/styles.css', 'assets/js/app.js', 'assets/nankai-security-logo.png', 'database/nankai_security_guard_full.sql', '.env.example', '.env.mysql.example'
+    'assets/css/styles.css', 'assets/js/app.js', 'assets/nankai-security-logo.png', 'database/nankai_security_guard_public_seed.sql', '.env.example', '.env.mysql.example',
+    'student-center.js', 'lib/env.js', 'assets/js/student-center.js', 'assets/css/student-center.css', 'profile.html', 'notifications.html'
   ];
   const missing = required.filter((relativePath) => !fs.existsSync(path.join(root, relativePath)));
   if (missing.length) fail(`部署文件缺失：${missing.join('、')}`);

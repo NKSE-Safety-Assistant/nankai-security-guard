@@ -1,11 +1,24 @@
-﻿{
+{
   "name": "nankai-security-guard",
   "version": "1.0.0",
   "private": true,
-  "description": "南开安全卫士响应式网页 Demo",
+  "description": "南开安全卫士：校园安全学习、个人档案、站内通知与案例审核",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node server.js",
-    "test": "node scripts/check-learning-tasks.js && node scripts/check-quiz-types.js && node scripts/check-predeploy.js",
-    "predeploy": "node scripts/check-predeploy.js && node scripts/check-event-demo.js"
+    "setup": "node scripts/setup-env.js",
+    "db:init": "node scripts/mysql-init.js",
+    "db:export-public": "node scripts/export-github-database.js",
+    "test": "node --test tests/env.test.js && node scripts/check-learning-tasks.js && node scripts/check-quiz-types.js && node scripts/check-predeploy.js && node scripts/check-student-ui.js && node scripts/check-project.js",
+    "test:integration": "node scripts/check-student-center.js",
+    "check:release": "node scripts/check-release.js",
+    "format": "prettier --write lib tests student-center.js assets/js/student-center.js assets/css/student-center.css profile.html notifications.html scripts/setup-env.js scripts/mysql-init.js scripts/check-project.js scripts/check-release.js scripts/check-student-center.js scripts/export-github-database.js package.json .prettierrc.json .github/workflows/checks.yml",
+    "format:check": "prettier --check lib tests student-center.js assets/js/student-center.js assets/css/student-center.css profile.html notifications.html scripts/setup-env.js scripts/mysql-init.js scripts/check-project.js scripts/check-release.js scripts/check-student-center.js scripts/export-github-database.js package.json .prettierrc.json .github/workflows/checks.yml",
+    "predeploy": "npm test && node scripts/check-event-demo.js"
+  },
+  "devDependencies": {
+    "prettier": "3.10.1"
   }
 }

@@ -1,4 +1,4 @@
-﻿# Coze 定时同步保卫处官网方案
+# Coze 定时同步保卫处官网方案
 
 目标：让智能体定期学习南开大学保卫处官网内容，并且回答时能标注发布日期和来源链接。
 
@@ -48,7 +48,7 @@ sync-guard-policy.bat
 6. 程序填写：
 
 ```text
-C:\Users\Lenovo\Documents\Nankai Security Guard\sync-guard-policy.bat
+你的项目目录\sync-guard-policy.bat
 ```
 
 7. 保存后，右键任务，点“运行”测试一次。
@@ -95,5 +95,5 @@ C:\Users\Lenovo\Documents\Nankai Security Guard\sync-guard-policy.bat
 - 文档新增/更新接口权限；
 - 一台长期运行的电脑、服务器，或 GitHub Actions 定时任务。
 
-拿到这些信息后，可以把 rticles.jsonl 自动上传到 Coze 知识库，不再需要手工上传 Markdown 文件。sync-guard-policy.bat 默认抓最近 30 篇；如需全量历史同步，可手动运行 python scripts\guard_policy_sync.py --output data\guard_policy_sync_full。
+拿到这些信息后，可以把 articles.jsonl 自动上传到 Coze 知识库，不再需要手工上传 Markdown 文件。sync-guard-policy.bat 默认抓最近 30 篇；如需全量历史同步，可手动运行 python scripts\guard_policy_sync.py --output data\guard_policy_sync_full。
 

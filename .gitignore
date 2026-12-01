@@ -3,6 +3,17 @@
 !.env.example
 !.env.mysql.example
 node_modules/
+.local/
+.local-*.ps1
+/启动本地服务.bat
+/停止本地服务.bat
+/查看学生功能预览.bat
+/本地部署说明.txt
+dist/
+outputs/
+work/
+.DS_Store
+Thumbs.db
 *.log
 *.tmp
 *.tmp.*

@@ -325,3 +325,21 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
+
+-- Student account features: empty structures only; no personal data.
+ALTER TABLE `student_profiles`
+  ADD COLUMN `center_revision` INT UNSIGNED NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS `student_center_notifications` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `student_id` VARCHAR(128) NOT NULL,
+  `event_key` VARCHAR(191) NOT NULL,
+  `kind` VARCHAR(16) NOT NULL,
+  `title` VARCHAR(255) NOT NULL,
+  `body` TEXT NOT NULL,
+  `link` VARCHAR(255) NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  `read_at` DATETIME NULL,
+  UNIQUE KEY `unique_student_event` (`student_id`, `event_key`),
+  KEY `student_messages` (`student_id`, `created_at`, `id`),
+  KEY `student_unread` (`student_id`, `read_at`)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
