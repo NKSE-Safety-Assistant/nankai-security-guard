@@ -120,12 +120,12 @@ module.exports = function createStudentCenter({
         at: info.createdAt,
       },
     ];
-    if (!info.studyStage || !info.grade)
+    if (!info.studentNumber)
       events.push({
         key: 'profile-incomplete',
         kind: 'system',
-        title: '请完善学习资料',
-        body: '填写学段和入学年份后，系统才能匹配适合你的学习任务。',
+        title: '完善你的个人资料',
+        body: '可按需补充学号，便于核对学习记录。姓名会随飞书登录账号同步。',
         link: '/profile.html#profileForm',
       });
     // Import staff reminders without taking ownership of their original table.
@@ -184,8 +184,10 @@ module.exports = function createStudentCenter({
       )
       .join(',');
     exec(`INSERT INTO student_center_notifications (student_id,event_key,kind,title,body,link,created_at,read_at) VALUES ${values}
-      ON DUPLICATE KEY UPDATE read_at = COALESCE(read_at, VALUES(read_at));
-      ${info.studyStage && info.grade ? `DELETE FROM student_center_notifications WHERE student_id = ${owner} AND event_key = 'profile-incomplete';` : ''}`);
+      ON DUPLICATE KEY UPDATE read_at = COALESCE(read_at, VALUES(read_at)),
+      title = IF(event_key = 'profile-incomplete', VALUES(title), title),
+      body = IF(event_key = 'profile-incomplete', VALUES(body), body);
+      ${info.studentNumber ? `DELETE FROM student_center_notifications WHERE student_id = ${owner} AND event_key = 'profile-incomplete';` : ''}`);
   }
   function syncReminderReads(owner) {
     exec(`UPDATE student_notifications n JOIN student_center_notifications c
@@ -303,7 +305,16 @@ module.exports = function createStudentCenter({
         fail(422, '消息筛选条件无效。');
       sync(session);
       const where = `student_id=${owner}${kind === 'all' ? '' : ' AND kind=' + quote(kind)}${state === 'all' ? '' : ' AND read_at IS ' + (state === 'unread' ? '' : 'NOT ') + 'NULL'}`;
-      const total = count(`SELECT COUNT(*) FROM student_center_notifications WHERE ${where};`);
+      const stateWhere = `student_id=${owner}${state === 'all' ? '' : ' AND read_at IS ' + (state === 'unread' ? '' : 'NOT ') + 'NULL'}`;
+      const categoryCounts = { all: 0, task: 0, result: 0, system: 0 };
+      for (const group of rows(
+        `SELECT JSON_OBJECT('kind',kind,'total',COUNT(*)) FROM student_center_notifications WHERE ${stateWhere} GROUP BY kind;`,
+      )) {
+        categoryCounts.all += group.total;
+        if (Object.hasOwn(categoryCounts, group.kind) && group.kind !== 'all')
+          categoryCounts[group.kind] = group.total;
+      }
+      const total = categoryCounts[kind];
       const items = rows(
         `SELECT JSON_OBJECT('id',id,'kind',kind,'title',title,'body',body,'link',link,'createdAt',${date('created_at')},'readAt',${date('read_at')}) FROM student_center_notifications WHERE ${where} ORDER BY created_at DESC,id DESC LIMIT ${size} OFFSET ${(page - 1) * size};`,
       );
@@ -320,6 +331,7 @@ module.exports = function createStudentCenter({
         pageSize: size,
         unreadCount,
         snapshotId,
+        categoryCounts,
         notifications: db.readMysqlStudentNotifications(session.feishuUserId, 100),
       });
     } else if (path === '/api/student/notifications/unread-count' && method === 'GET') {
