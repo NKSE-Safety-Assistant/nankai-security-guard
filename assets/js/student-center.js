@@ -168,6 +168,7 @@
     const box = node('div', text, 'center-empty');
     if (deskDesign && !retry)
       box.prepend(icon(page === 'notifications.html' ? 'mail' : 'book'), node('br'));
+    if (!retry && text.startsWith('正在')) box.classList.add('center-loading');
     if (retry) {
       const button = node('button', '重新加载', 'nk-btn outline');
       button.type = 'button';
@@ -204,10 +205,9 @@
       locked = data.academicLocked;
       $('#profileName').textContent = info.name;
       $('#profileAvatar').textContent = Array.from(info.name || '我')[0];
-      $('#profileIdentity').textContent =
-        info.studyStage && info.grade
-          ? info.studyStage + ' · ' + info.grade + ' 级'
-          : '完善学习资料，开始你的安全学习';
+      $('#profileIdentity').textContent = info.studyStage
+        ? info.studyStage + ' · 安全学习档案'
+        : '飞书身份已同步';
       if (deskDesign) {
         const hour = Number(
           new Intl.DateTimeFormat('en-GB', {
@@ -222,15 +222,10 @@
         $('#profileNumberSummary').textContent = info.studentNumber
           ? '学号 ' + info.studentNumber
           : '尚未填写学号';
-        if (!locked) $('#profileDetails').open = true;
       }
       $('#profileDisplayName').value = info.name;
       $('#profileGender').value = info.gender;
       $('#profileNumber').value = info.studentNumber;
-      $('#profileStage').value = info.studyStage;
-      $('#profileGrade').value = info.grade;
-      $('#profileStage').disabled = locked || saving;
-      $('#profileGrade').readOnly = locked;
       $('#profileSave').disabled = saving;
       if (data.stats) {
         const stats = data.stats;
@@ -242,11 +237,9 @@
             : '最高 ' + stats.bestScore
           : '最高成绩 ' + (stats.bestScore === null ? '—' : stats.bestScore + ' 分');
         $('#statScenarios').textContent = stats.scenarioCount;
-        $('#profileTaskSummary').textContent = locked
-          ? stats.taskCount
-            ? `当前匹配 ${stats.taskCount} 项学习任务，已达标 ${stats.passedTasks} 项。`
-            : '当前没有需要完成的学习任务，可以继续日常答题或情景训练。'
-          : '填写学段和入学年份后，为你匹配学习任务。';
+        $('#profileTaskSummary').textContent = stats.taskCount
+          ? `当前有 ${stats.taskCount} 项学习任务，已达标 ${stats.passedTasks} 项。`
+          : '暂未匹配到指定任务，可以先参加日常答题或情景训练。';
         if (deskDesign) {
           const pending = Math.max(0, stats.taskCount - stats.passedTasks);
           const progress = stats.taskCount
@@ -256,29 +249,19 @@
             stats.quizCount || stats.scenarioCount
               ? `已完成 ${stats.quizCount} 次答题、${stats.scenarioCount} 次情景训练。最近的记录就在下面。`
               : '还没有学习记录，从一次日常答题开始吧。';
-          $('#profileTaskHeading').textContent = !locked
-            ? '先补全你的学习资料'
-            : pending
-              ? `还有 ${pending} 项学习待完成`
-              : '当前没有待办学习';
+          $('#profileTaskHeading').textContent = pending
+            ? `还有 ${pending} 项学习待完成`
+            : stats.taskCount
+              ? '当前学习任务已达标'
+              : '从一次安全学习开始';
           $('#taskCompletionText').textContent = stats.taskCount
             ? `${stats.passedTasks}/${stats.taskCount}`
             : '—';
           $('#taskProgress').setAttribute('aria-valuenow', String(progress));
           $('#taskProgressArc').style.strokeDashoffset = String(100 - progress);
           const link = $('#continueLearning');
-          link.href = !locked ? '#profileDetails' : pending ? 'tasks.html' : 'quiz.html';
-          link.replaceChildren(
-            document.createTextNode(
-              !locked ? '填写学习资料 ' : pending ? '继续学习 ' : '去练几题 ',
-            ),
-            icon('arrow'),
-          );
-          link.onclick = !locked
-            ? () => {
-                $('#profileDetails').open = true;
-              }
-            : null;
+          link.href = pending ? 'tasks.html' : 'quiz.html';
+          link.textContent = pending ? '继续完成任务' : '开始日常答题';
         }
       }
     }
@@ -288,7 +271,12 @@
         clearError();
       } catch (error) {
         showError(error);
-        $('#profileName').textContent = '资料暂时无法载入';
+        $('#profileName').textContent = '同学';
+        $('#profileLead').textContent = '资料暂时未能读取，请稍后重试。';
+        const retry = node('button', '重新载入', 'nk-btn outline');
+        retry.type = 'button';
+        retry.addEventListener('click', loadProfile);
+        $('#centerStatus').append(retry);
         $('#profileSave').disabled = true;
       }
     }
@@ -312,8 +300,6 @@
             revision,
             gender: $('#profileGender').value,
             studentNumber: $('#profileNumber').value,
-            studyStage: $('#profileStage').value,
-            grade: $('#profileGrade').value,
           }),
         });
         fillProfile(saved);
@@ -342,7 +328,6 @@
         document.querySelectorAll('#profileForm input, #profileForm select').forEach((input) => {
           input.disabled = false;
         });
-        $('#profileStage').disabled = locked;
       }
     });
     async function loadHistory() {
@@ -449,12 +434,32 @@
       mutating = false;
     const expandedMessages = new Set();
     let firstMessageOpened = false;
+    function updateExpandControl() {
+      const cards = [...document.querySelectorAll('#messageList details.center-message')];
+      const expanded = cards.length > 0 && cards.every((card) => card.open);
+      $('#messageExpandAll').disabled = cards.length === 0;
+      $('#messageExpandAll').setAttribute('aria-pressed', String(expanded));
+      $('#messageExpandLabel').textContent = expanded ? '收起本页' : '展开本页';
+    }
+    $('#messageExpandAll').addEventListener('click', () => {
+      const cards = [...document.querySelectorAll('#messageList details.center-message')];
+      const expanded = cards.some((card) => !card.open);
+      for (const card of cards) {
+        card.open = expanded;
+        const id = Number(card.dataset.messageId);
+        if (expanded) expandedMessages.add(id);
+        else expandedMessages.delete(id);
+      }
+      updateExpandControl();
+    });
     async function loadMessages() {
       const current = ++sequence;
       $('#messagePrev').disabled =
         $('#messageNext').disabled =
         $('#messageReadAll').disabled =
           true;
+      $('#messageExpandAll').disabled = true;
+      $('#messageList').setAttribute('aria-busy', 'true');
       empty($('#messageList'), '正在载入消息…');
       try {
         const state = $('#messageOnlyUnread').checked ? 'unread' : 'all';
@@ -466,6 +471,26 @@
           return loadMessages();
         }
         snapshotId = data.snapshotId;
+        for (const badge of document.querySelectorAll('[data-message-count]')) {
+          const count = data.categoryCounts?.[badge.dataset.messageCount];
+          badge.textContent = Number.isSafeInteger(count)
+            ? count > 99
+              ? '99+'
+              : String(count)
+            : '—';
+          badge.setAttribute(
+            'aria-label',
+            Number.isSafeInteger(count) ? `${count} 条消息` : '消息数量',
+          );
+        }
+        $('#messageSyncStatus').textContent =
+          '更新于 ' +
+          new Intl.DateTimeFormat('zh-CN', {
+            timeZone: 'Asia/Shanghai',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23',
+          }).format(new Date());
         $('#messageUnread').textContent = data.unreadCount
           ? data.unreadCount + ' 未读'
           : '全部已读';
@@ -503,6 +528,7 @@
               'center-message-icon',
             );
           messageIcon.setAttribute('aria-hidden', 'true');
+          card.dataset.messageId = String(item.id);
           card.dataset.kind = item.kind;
           card.dataset.read = String(Boolean(item.readAt));
           const content = node('div'),
@@ -519,10 +545,10 @@
             const link = node(
               'a',
               item.kind === 'task'
-                ? '查看任务 →'
+                ? '查看任务'
                 : item.kind === 'result'
-                  ? '查看学习记录 →'
-                  : '前往查看 →',
+                  ? '查看学习记录'
+                  : '前往查看',
               'nk-btn alt',
             );
             link.href = item.link;
@@ -577,6 +603,7 @@
             card.addEventListener('toggle', () => {
               if (card.open) expandedMessages.add(item.id);
               else expandedMessages.delete(item.id);
+              updateExpandControl();
             });
             card.append(summary, content);
           } else {
@@ -589,12 +616,15 @@
         $('#messagePrev').disabled = currentPage <= 1;
         $('#messageNext').disabled = currentPage >= lastPage;
         $('#messageReadAll').disabled = data.unreadCount === 0 || mutating;
+        updateExpandControl();
         clearError();
       } catch (error) {
         if (current === sequence) {
           empty($('#messageList'), error.message, loadMessages);
           showError(error);
         }
+      } finally {
+        if (current === sequence) $('#messageList').setAttribute('aria-busy', 'false');
       }
     }
     document.querySelectorAll('[data-message-kind]').forEach((button) =>
