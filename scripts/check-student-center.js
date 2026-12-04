@@ -401,6 +401,30 @@ function task(id, scope = '本科生 2026 级', end = 'DATE_ADD(NOW(), INTERVAL 
   assert.ok(messages.items.some((item) => item.kind === 'task'));
   assert.ok(messages.items.some((item) => item.kind === 'result'));
   const originalTotal = messages.total;
+  const compactMessages = await ok('/api/student/notifications?pageSize=2');
+  assert.equal(compactMessages.items.length, 2);
+  assert.equal(compactMessages.categoryCounts.all, compactMessages.total);
+  assert.ok(compactMessages.categoryCounts.all > compactMessages.items.length);
+  assert.equal(
+    compactMessages.categoryCounts.task +
+      compactMessages.categoryCounts.result +
+      compactMessages.categoryCounts.system,
+    compactMessages.categoryCounts.all,
+  );
+  const taskMessages = await ok('/api/student/notifications?kind=task&pageSize=1');
+  assert.equal(taskMessages.total, taskMessages.categoryCounts.task);
+  assert.deepEqual(taskMessages.categoryCounts, compactMessages.categoryCounts);
+  const otherMessages = await ok('/api/student/notifications?pageSize=50', {
+    user: 'center-test-b',
+  });
+  assert.ok(otherMessages.total < 50);
+  assert.equal(otherMessages.categoryCounts.all, otherMessages.items.length);
+  for (const category of ['task', 'result', 'system']) {
+    assert.equal(
+      otherMessages.categoryCounts[category],
+      otherMessages.items.filter((item) => item.kind === category).length,
+    );
+  }
   assert.equal(
     (await ok('/api/student/notifications')).total,
     originalTotal,
@@ -427,6 +451,7 @@ function task(id, scope = '本科生 2026 级', end = 'DATE_ADD(NOW(), INTERVAL 
   messages = await ok('/api/student/notifications?state=unread');
   assert.equal(messages.total, 1, 'read-all must preserve messages arriving after its snapshot');
   assert.equal(messages.unreadCount, 1);
+  assert.deepEqual(messages.categoryCounts, { all: 1, task: 1, result: 0, system: 0 });
   assert.equal((await request('/api/student/notifications?kind=invalid')).status, 422);
   assert.equal((await request('/api/student/notifications?pageSize=1000')).status, 422);
   assert.equal(
