@@ -1,21 +1,16 @@
 <!doctype html>
-
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport" />
-    <link href="assets/nankai-security-logo.png" rel="icon" />
-    <link href="assets/css/student-experience.css?v=3" rel="stylesheet" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>我的消息中心 · 南开安全卫士</title>
-    <link href="assets/css/feature-visibility.css?v=1" rel="stylesheet" />
-    <link href="assets/css/student-center.css?v=20261201-unified" rel="stylesheet" />
+    <link rel="icon" href="assets/nankai-security-logo.png" />
+    <link rel="stylesheet" href="assets/css/student-experience.css?v=3" />
+    <link rel="stylesheet" href="assets/css/feature-visibility.css?v=1" />
+    <link rel="stylesheet" href="assets/css/student-center.css?v=20261204-polish-2" />
   </head>
   <body class="nk-page nk-editorial-page student-center-page layout-notifications">
     <a class="nk-skip-link" href="#main-content">跳转到主要内容</a>
-    <div class="nk-utility-strip">
-      <span>● NANKAI UNIVERSITY · CAMPUS SAFETY</span>
-      <span>安全同行 · 守护每一天</span>
-    </div>
     <header class="nk-header">
       <div class="nk-header-in">
         <a class="nk-brand" href="index.html">
@@ -74,7 +69,7 @@
             </button>
             <div class="nk-dropdown-menu">
               <a href="profile.html">个人中心</a>
-              <a href="notifications.html">消息中心</a>
+              <a href="notifications.html" aria-current="page">消息中心</a>
             </div>
           </div>
         </nav>
@@ -102,8 +97,8 @@
         </button>
       </div>
     </header>
-    <main class="nk-container center-page desk-page" id="main-content">
-      <div class="desk-topline">
+    <main class="nk-container center-page original-center" id="main-content">
+      <div class="center-topline">
         <nav aria-label="当前位置">
           <a href="index.html">校园首页</a>
           <span>/</span>
@@ -111,29 +106,27 @@
         </nav>
         <time id="centerDate"></time>
       </div>
-      <section class="inbox-heading">
-        <div>
-          <h1>
-            你的消息
-            <span class="center-count" id="messageUnread">—</span>
-          </h1>
-          <p class="desk-subtitle">学习任务、成绩和账号提醒，都在这里。</p>
+      <section
+        class="nk-hero premium-page-hero varied-hero restored-hero notice-hero"
+        data-visual="notifications"
+      >
+        <div class="varied-copy">
+          <span class="nk-overline">MY ACCOUNT · NOTIFICATIONS</span>
+          <h1>我的消息中心</h1>
+          <p>学习任务、学习成果与系统提醒，在这里有序查看。</p>
+          <div class="hero-actions">
+            <span class="notification-total" id="messageUnread">正在读取消息</span>
+            <a class="nk-btn outline" href="profile.html">返回个人中心</a>
+          </div>
         </div>
-        <a class="inbox-back" href="profile.html">
-          返回个人中心
-          <svg
-            class="desk-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M5 12h14m-6-6 6 6-6 6" />
-          </svg>
-        </a>
+        <div class="premium-page-art varied-photo">
+          <img
+            src="assets/scenario-covers/notifications-hero.png"
+            alt="学生在图书馆查看学习提醒"
+            fetchpriority="high"
+            decoding="async"
+          />
+        </div>
       </section>
       <div id="centerStatus" role="status" aria-live="polite" class="center-status" hidden></div>
       <div class="inbox-layout">
@@ -170,6 +163,9 @@
                 <path d="m3 6 9 7 9-7" />
               </svg>
               <span>全部消息</span>
+              <span class="message-category-count" data-message-count="all" aria-label="消息数量">
+                —
+              </span>
             </button>
             <button type="button" data-message-kind="task" aria-pressed="false">
               <svg
@@ -186,6 +182,9 @@
                 <path d="M9 3h6v4H9zM9 12h6m-6 4h4" />
               </svg>
               <span>学习任务</span>
+              <span class="message-category-count" data-message-count="task" aria-label="消息数量">
+                —
+              </span>
             </button>
             <button type="button" data-message-kind="result" aria-pressed="false">
               <svg
@@ -201,6 +200,13 @@
                 <path d="M5 20V10m7 10V4m7 16v-7M3 20h18" />
               </svg>
               <span>学习成果</span>
+              <span
+                class="message-category-count"
+                data-message-count="result"
+                aria-label="消息数量"
+              >
+                —
+              </span>
             </button>
             <button type="button" data-message-kind="system" aria-pressed="false">
               <svg
@@ -216,12 +222,19 @@
                 <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
               </svg>
               <span>系统提醒</span>
+              <span
+                class="message-category-count"
+                data-message-count="system"
+                aria-label="消息数量"
+              >
+                —
+              </span>
             </button>
           </div>
           <div class="inbox-rail-bottom">
             <span class="rail-status-dot"></span>
             <p id="messageRailSummary">正在整理消息…</p>
-            <small>看过的消息会为你保留。</small>
+            <small>已读状态会随账号保存。</small>
           </div>
           <a class="inbox-profile-link" href="profile.html">
             我的学习档案
@@ -266,6 +279,16 @@
                 <span>全部已读</span>
               </button>
               <button
+                class="inbox-tool"
+                id="messageExpandAll"
+                type="button"
+                aria-controls="messageList"
+                aria-pressed="false"
+                disabled
+              >
+                <span id="messageExpandLabel">展开本页</span>
+              </button>
+              <button
                 class="inbox-tool icon-only"
                 id="messageRefresh"
                 type="button"
@@ -287,6 +310,10 @@
                 </svg>
               </button>
             </div>
+          </div>
+          <div class="inbox-update">
+            <span id="messageSyncStatus" role="status" aria-live="polite">正在同步学习动态</span>
+            <span>已读消息可随时回看</span>
           </div>
           <div id="messageList" aria-live="polite">
             <div class="center-empty">正在整理你的消息…</div>
@@ -381,6 +408,6 @@
       </a>
     </nav>
     <script src="assets/js/student-experience.js?v=3"></script>
-    <script src="assets/js/student-center.js?v=20261201-scope"></script>
+    <script src="assets/js/student-center.js?v=20261204-polish-2"></script>
   </body>
 </html>
