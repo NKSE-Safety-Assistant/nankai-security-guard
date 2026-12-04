@@ -4,7 +4,7 @@
 
 ## 功能
 
-- 安全答题、学习任务、三角色情景训练和学习记录。
+- 安全答题、学习任务、三角色情景训练和学习记录：情景训练覆盖体验者 / 帮助者 / 观察者三种独立玩法（10 个已审核案例精品剧本 + 6 类安全领域模板），支持随机选项排序、现场查证、20 秒限时作答与暂停、全程表现 S 级评定、结局收集与分叉回溯，采用浅色暖白与南开紫界面风格。
 - 个人中心：资料保存、答题统计、任务达标进度、学习时间线和账号退出。
 - 消息中心：任务与截止提醒、学习结果通知、分类筛选、分页和已读状态保存。
 - 错题本：保留原有页面和入口，由对应模块维护，本次不扩展错题功能。
@@ -32,6 +32,7 @@ npm start
 | 入口 | 地址 |
 | --- | --- |
 | 学生首页 | http://localhost:8021/ |
+| 情景训练 | http://localhost:8021/scenarios.html |
 | 个人中心 | http://localhost:8021/profile.html |
 | 消息中心 | http://localhost:8021/notifications.html |
 | 错题本 | http://localhost:8021/mistakes.html |
@@ -45,6 +46,7 @@ npm start
 
 ```sh
 npm test
+node scripts/check-scenarios.js
 npm run format:check
 npm run check:release
 ```
