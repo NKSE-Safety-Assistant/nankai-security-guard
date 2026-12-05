@@ -14,7 +14,7 @@
 <link href="assets/css/deck-shell.css?v=20261118-deck2" rel="stylesheet"/>
 <script defer="" src="assets/js/staff-workspace.js?v=20261123-deploy"></script>
 <script defer="" src="assets/js/case-workspace.js?v=20261123-deploy"></script>
-<link href="assets/css/deck-cases.css?v=20261118-deck2" rel="stylesheet"/>
+<link href="assets/css/deck-cases.css?v=20261205-case-audit" rel="stylesheet"/>
 <link href="assets/css/unified-finish.css?v=20261123" rel="stylesheet"/>
 <link href="assets/css/campus-staff-polish.css?v=20261123b" rel="stylesheet"/></head>
 <body class="staff-console-page" data-default-tab="admin" data-workspace-role="editor">
@@ -27,6 +27,7 @@
 <button class="active" data-editor-status="draft" type="button"><span class="nav-label">待完善案例</span></button>
 <button data-editor-status="revision" type="button"><span class="nav-label">退回修改案例</span></button>
 <button data-editor-status="review" type="button"><span class="nav-label">已提交审核案例</span></button>
+<button data-editor-status="discarded" type="button"><span class="nav-label">已弃用案例</span></button>
 </div>
 <button class="staff-sidebar-logout" id="sidebarLogoutButton" type="button"><span class="nav-label">退出登录</span></button>
 </nav>
@@ -79,8 +80,8 @@
       let activePublishedScene = '全部';
       let publishedSearchQuery = '';
 
-      const roleStatuses = { editor: ['draft', 'revision', 'review'], reviewer: ['review', 'approved'] };
-      const statusText = { draft: '待完善', revision: '退回修改', review: '待审核', approved: '已发布' };
+      const roleStatuses = { editor: ['draft', 'revision', 'review', 'discarded'], reviewer: ['review', 'approved'] };
+      const statusText = { draft: '待完善', revision: '退回修改', review: '待审核', approved: '已发布', discarded: '已弃用' };
       const safetyTypes = ['全部', '反诈骗', '消防安全', '交通安全', '治安安全', '实验室安全', '网络安全'];
       const sceneOptionsByType = {
         '反诈骗': ['兼职刷单', '冒充老师', '奖学金申报', '二手交易', '账号盗用借钱', '冒充客服退款', '冒充公检法', '虚假实习招聘', '虚假竞赛缴费', '校园卡充值骗局', '助学金补录', '培训考证缴费', '游戏账号交易', '演唱会门票交易', '快递理赔诈骗', '网络交友诱导转账'],
@@ -104,6 +105,31 @@
 
       function statusCases(status) {
         return (libraryState.cases || []).filter((item) => normalizeReviewStatus(item.reviewStatus) === status);
+      }
+
+      const workflowActionText = { submit: '提交审核', return: '退回修改', discard: '弃用案例', restore: '重新启用', approve: '审核发布' };
+      function auditTime(value) { return value ? String(value).replace('T', ' ').slice(0, 16) : '';
+      }
+      function latestCaseAuditEntries(item) {
+        const status = normalizeReviewStatus(item.reviewStatus);
+        const entries = [];
+        const add = (action, name, at, expected) => { if (name || expected) entries.push({ action, name: name || '历史记录未留存', at: auditTime(at) }); };
+        add('submit', item.submittedByName, item.submittedAt || item.reviewedAt, ['review', 'revision', 'approved'].includes(status));
+        add('return', item.returnedByName, item.returnedAt, status === 'revision');
+        add('discard', item.discardedByName, item.discardedAt, status === 'discarded');
+        add('restore', item.restoredByName, item.restoredAt, Boolean(item.restoredByName));
+        add('approve', item.approvedByName, item.approvedAt, status === 'approved');
+        return entries;
+      }
+      function caseAuditSummary(item) {
+        const entries = latestCaseAuditEntries(item);
+        return entries.length ? entries.map((entry) => `${workflowActionText[entry.action]}：${entry.name}`).join(' · ') : '暂无操作留痕';
+      }
+      function caseAuditTrailMarkup(item) {
+        const history = Array.isArray(item.workflowHistory) && item.workflowHistory.length
+          ? item.workflowHistory.slice().reverse().map((entry) => ({ action: entry.action, name: entry.actorName || '历史记录未留存', at: auditTime(entry.at) }))
+          : latestCaseAuditEntries(item).slice().reverse();
+        return `<section class="case-audit-trail"><strong>操作留痕</strong>${history.length ? `<ul>${history.map((entry) => `<li><span>${escapeHtml(workflowActionText[entry.action] || entry.action)}</span><b>${escapeHtml(entry.name)}</b><time>${escapeHtml(entry.at || '时间未留存')}</time></li>`).join('')}</ul>` : '<p>暂无操作留痕。</p>'}</section>`;
       }
 
       function updateSaveState(text) {
@@ -256,12 +282,21 @@
         return result;
       }
 
+      async function restoreCase(id) {
+        const response = await fetch(`/api/cases/${encodeURIComponent(id)}/restore`, { method: 'PATCH' });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || '案例重新启用失败');
+        libraryState = result.database;
+        return result;
+      }
+
       function statusHint(status) {
         const messages = {
           draft: '编辑员在这里补齐来源、脱敏说明、风险信号和安全动作。整理完成后，提交给审核员。',
           revision: '审核员已退回。编辑员根据审核意见完善后，可以再次提交审核。',
           review: activeRole === 'editor' ? '案例已提交给审核员，当前为只读状态；审核通过后发布，退回后将回到“退回修改”。' : '审核员在这里复核案例质量。确认无误后发布；不合格则退回给编辑员修改。',
-          approved: '这条已经发布。审核员仍可撤回并退回给编辑员修改。'
+          approved: '这条已经发布。审核员仍可撤回并退回给编辑员修改。',
+          discarded: '该案例已弃用，不会进入审核或学生端。重新启用后将恢复到“待完善”。'
         };
         return `<p class="admin-hint">${messages[normalizeReviewStatus(status)] || messages.draft}</p>`;
       }
@@ -343,7 +378,7 @@
         list.innerHTML = cases.map((item) => {
           const selected = item.id === activeCaseId;
           const source = item.sourceName || '来源待补充';
-          return `<button class="admin-case-row compact ${selected ? 'active' : ''}" type="button" data-case-id="${escapeHtml(item.id)}" aria-pressed="${selected}"><span>${caseStatusLabel(item.reviewStatus)}</span><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.safetyType)} · ${escapeHtml(item.campusScene)} · ${escapeHtml(source)}</small><em class="case-open-label">${activeStatus === 'review' ? '查看内容' : '打开整理'}</em></button>`;
+          return `<button class="admin-case-row compact ${selected ? 'active' : ''}" type="button" data-case-id="${escapeHtml(item.id)}" aria-pressed="${selected}"><span>${caseStatusLabel(item.reviewStatus)}</span><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.safetyType)} · ${escapeHtml(item.campusScene)} · ${escapeHtml(source)}</small><small class="case-audit-label">${escapeHtml(caseAuditSummary(item))}</small><em class="case-open-label">${['review', 'discarded'].includes(activeStatus) ? '查看内容' : '打开整理'}</em></button>`;
         }).join('');
         list.querySelectorAll('[data-case-id]').forEach((button) => button.addEventListener('click', () => {
           activeCaseId = button.dataset.caseId;
@@ -480,7 +515,6 @@
             <label>脱敏说明<textarea name="desensitization" rows="3" placeholder="示例：已删除原文中的姓名、学院、手机号、账号、具体地点和金额，仅保留风险过程。">${escapeHtml(item.desensitization)}</textarea><small>必须说明已删除或替换的具体信息，不能只写“已脱敏”。</small></label>
             <label>风险信号<textarea name="warningSigns" rows="4" placeholder="每行一条，例如：&#10;要求通过非官方链接登录&#10;以账号停用制造紧迫感&#10;索要密码或验证码">${escapeHtml(listText(item.warningSigns))}</textarea><small>至少 3 条，每条只写一个可观察到的异常线索，不写“提高警惕”这类结论。</small></label>
             <label>安全动作<textarea name="safeActions" rows="4" placeholder="每行一条，例如：&#10;不点击陌生链接&#10;通过学校官网入口核验&#10;保留截图并联系网信办或保卫处">${escapeHtml(listText(item.safeActions))}</textarea><small>至少 3 条，使用动作动词开头，写清“怎么做”和“向谁核验/求助”。</small></label>
-            <div class="editor-live-check" id="editorLiveCheck" aria-live="polite"></div>
             <button class="secondary-button" type="submit">保存整理内容</button>
           </form>
         `;
@@ -492,6 +526,7 @@
         const disabledReturn = allPassed ? 'disabled aria-disabled="true"' : '';
         if (activeRole === 'editor') {
           if (status === 'review') return '';
+          if (status === 'discarded') return '<button class="primary-link-button" type="button" id="restoreCaseButton">重新启用案例</button>';
           return `<button class="secondary-button" type="button" id="discardCaseButton">弃用该案例</button><button class="primary-link-button" type="button" id="submitCaseButton">保存并提交给审核员</button>`;
         }
         if (status === 'approved') return `<button class="secondary-button" type="button" id="reviseCaseButton" ${disabledReturn}>撤回并退回编辑员</button>`;
@@ -501,6 +536,7 @@
       function bindActionButtons(item, allPassed) {
         document.querySelector('#submitCaseButton')?.addEventListener('click', () => { submitEditedCase(item); });
         document.querySelector('#discardCaseButton')?.addEventListener('click', () => { discardEditedCase(item); });
+        document.querySelector('#restoreCaseButton')?.addEventListener('click', () => { restoreDiscardedCase(item); });
         document.querySelector('#reviseCaseButton')?.addEventListener('click', () => { if (!allPassed) updateCaseStatus(item.id, 'revision', 'editor'); });
         document.querySelector('#approveCaseButton')?.addEventListener('click', () => { if (allPassed) updateCaseStatus(item.id, 'approved', 'reviewer'); });
       }
@@ -527,6 +563,7 @@
         detail.innerHTML = `
           <div class="admin-detail-head"><span>${activeRole === 'editor' ? '编辑员' : '审核员'} · ${caseStatusLabel(item.reviewStatus)}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.safetyType)} · ${escapeHtml(item.campusScene)} · ${escapeHtml(item.subtitle || '')}</p></div>
           <dl class="admin-meta-grid"><div><dt>原文核验</dt><dd>${sourceVerificationMarkup(item)}</dd></div><div><dt>来源日期</dt><dd>${escapeHtml(item.sourceDate || '待补充')}</dd></div><div><dt>脱敏说明</dt><dd>${escapeHtml(item.desensitization || '待补充')}</dd></div></dl>
+          ${caseAuditTrailMarkup(item)}
           ${sourceCaptureMarkup(item)}
           <div class="admin-story-preview"><strong>情景摘要</strong><p>${escapeHtml(item.hook)}</p><p>${escapeHtml(item.escalation)}</p></div>
           ${editorFieldsFor(item)}
@@ -731,6 +768,26 @@
             button.disabled = false;
             button.textContent = '弃用该案例';
           }
+        }
+      }
+
+      async function restoreDiscardedCase(item) {
+        if (!window.confirm('确认重新启用这条案例吗？重新启用后将回到“待完善案例”。')) return;
+        const button = document.querySelector('#restoreCaseButton');
+        try {
+          if (button) { button.disabled = true; button.textContent = '正在重新启用...'; }
+          updateSaveState('正在重新启用案例...');
+          await restoreCase(item.id);
+          activeStatus = 'draft';
+          activeCaseId = item.id;
+          renderStatusTabs();
+          renderReviewList();
+          renderSources();
+          refreshCollectionStatus();
+          updateSaveState('案例已重新启用，并恢复到待完善状态。');
+        } catch (error) {
+          updateSaveState(error.message || '案例重新启用失败，请稍后重试。');
+          if (button) { button.disabled = false; button.textContent = '重新启用案例'; }
         }
       }
 

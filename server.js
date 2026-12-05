@@ -507,8 +507,8 @@ function extractCandidateLinks(html, source) {
       subtitle: "官方来源自动采集",
       hook: `官方来源提到“${title}”，需由编辑员整理为校园安全情景。`,
       escalation: "待编辑员补充风险升级过程。",
-      warningSigns: ["官方来源提示风险", "需进一步提炼风险信号", "需完成信息脱敏"],
-      safeActions: ["查看官方来源", "完成信息脱敏", "补充处置建议"]
+      warningSigns: [],
+      safeActions: []
     });
   }
   return candidates.slice(0, 12);
@@ -843,6 +843,20 @@ function scheduleNineTodoNotifications() {
 }
 function normalizeStatus(status) {
   return { pending: "review", returned: "revision" }[status] || status || "draft";
+}
+
+function recordCaseWorkflowAction(item, action, session) {
+  const at = new Date().toISOString();
+  const actorName = String(session?.name || session?.username || "后台工作人员").trim();
+  const actorId = String(session?.feishuUserId || session?.username || "").trim();
+  const fieldPrefix = { submit: "submitted", return: "returned", discard: "discarded", restore: "restored", approve: "approved" }[action];
+  if (fieldPrefix) {
+    item[`${fieldPrefix}ByName`] = actorName;
+    item[`${fieldPrefix}ById`] = actorId;
+    item[`${fieldPrefix}At`] = at;
+  }
+  if (!Array.isArray(item.workflowHistory)) item.workflowHistory = [];
+  item.workflowHistory.push({ action, actorName, actorId, at });
 }
 
 function caseSubmissionFailures(item) {
@@ -1309,7 +1323,14 @@ function markAdminAccountLogin(username) {
 }
 
 function normalizeDatabase(database) {
-  database.cases = (database.cases || []).map((item) => ({ ...item, reviewStatus: normalizeStatus(item.reviewStatus) }));
+  const generatedWarningPlaceholders = new Set(["官方来源提示风险", "需进一步提炼风险信号", "需完成信息脱敏"]);
+  const generatedActionPlaceholders = new Set(["查看官方来源", "完成信息脱敏", "补充处置建议"]);
+  database.cases = (database.cases || []).map((item) => ({
+    ...item,
+    reviewStatus: normalizeStatus(item.reviewStatus),
+    warningSigns: (Array.isArray(item.warningSigns) ? item.warningSigns : []).filter((value) => !generatedWarningPlaceholders.has(String(value).trim())),
+    safeActions: (Array.isArray(item.safeActions) ? item.safeActions : []).filter((value) => !generatedActionPlaceholders.has(String(value).trim()))
+  }));
   database.sourcePool = database.sourcePool || [];
   return database;
 }
@@ -2099,7 +2120,8 @@ async function handleApi(request, response, url) {
 
   const submitMatch = url.pathname.match(/^\/api\/cases\/([^/]+)\/submit$/);
   if (submitMatch && request.method === "POST") {
-    if (!requireApiRole(request, response, "editor")) return true;
+    const session = requireApiRole(request, response, "editor");
+    if (!session) return true;
     const database = readDatabase();
     const body = await readRequestBody(request);
     const id = decodeURIComponent(submitMatch[1]);
@@ -2141,6 +2163,7 @@ async function handleApi(request, response, url) {
     const previousStatus = normalizeStatus(item.reviewStatus);
     item.reviewStatus = "review";
     item.reviewNote = body.reviewNote || item.reviewNote || "";
+    recordCaseWorkflowAction(item, "submit", session);
     item.updatedAt = new Date().toISOString().slice(0, 10);
     item.reviewedAt = item.updatedAt;
     database.updatedAt = item.updatedAt;
@@ -2192,8 +2215,10 @@ async function handleApi(request, response, url) {
   }
   const statusMatch = url.pathname.match(/^\/api\/cases\/([^/]+)\/status$/);
   const discardMatch = url.pathname.match(/^\/api\/cases\/([^/]+)\/discard$/);
+  const restoreMatch = url.pathname.match(/^\/api\/cases\/([^/]+)\/restore$/);
   if (discardMatch && request.method === "PATCH") {
-    if (!requireApiRole(request, response, "editor")) return true;
+    const session = requireApiRole(request, response, "editor");
+    if (!session) return true;
     const database = readDatabase();
     const body = await readRequestBody(request);
     const id = decodeURIComponent(discardMatch[1]);
@@ -2214,7 +2239,29 @@ async function handleApi(request, response, url) {
     item.reviewStatus = "discarded";
     item.discardReason = discardReason;
     item.reviewNote = discardReason;
-    item.discardedAt = new Date().toISOString();
+    recordCaseWorkflowAction(item, "discard", session);
+    item.updatedAt = new Date().toISOString().slice(0, 10);
+    database.updatedAt = item.updatedAt;
+    persistDatabase(database);
+    sendJson(response, 200, { case: item, database });
+    return true;
+  }
+  if (restoreMatch && request.method === "PATCH") {
+    const session = requireApiRole(request, response, "editor");
+    if (!session) return true;
+    const database = readDatabase();
+    const id = decodeURIComponent(restoreMatch[1]);
+    const item = database.cases.find((caseItem) => caseItem.id === id);
+    if (!item) {
+      sendJson(response, 404, { error: "案例不存在" });
+      return true;
+    }
+    if (normalizeStatus(item.reviewStatus) !== "discarded") {
+      sendJson(response, 409, { error: "只有已弃用案例可以重新启用。" });
+      return true;
+    }
+    item.reviewStatus = "draft";
+    recordCaseWorkflowAction(item, "restore", session);
     item.updatedAt = new Date().toISOString().slice(0, 10);
     database.updatedAt = item.updatedAt;
     persistDatabase(database);
@@ -2229,7 +2276,8 @@ async function handleApi(request, response, url) {
       return true;
     }
     const requiredRole = targetStatus === "review" ? "editor" : "reviewer";
-    if (!requireApiRole(request, response, requiredRole)) return true;
+    const session = requireApiRole(request, response, requiredRole);
+    if (!session) return true;
     const database = readDatabase();
     const id = decodeURIComponent(statusMatch[1]);
     const item = database.cases.find((caseItem) => caseItem.id === id);
@@ -2260,6 +2308,9 @@ async function handleApi(request, response, url) {
     }
     item.reviewStatus = targetStatus;
     item.reviewNote = reviewNote || item.reviewNote || "";
+    if (targetStatus === "review") recordCaseWorkflowAction(item, "submit", session);
+    if (targetStatus === "revision") recordCaseWorkflowAction(item, "return", session);
+    if (targetStatus === "approved") recordCaseWorkflowAction(item, "approve", session);
     item.reviewedAt = new Date().toISOString().slice(0, 10);
     database.updatedAt = item.reviewedAt;
     persistDatabase(database);

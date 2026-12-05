@@ -20,7 +20,6 @@
 <a data-login-role="editor" href="/admin-login.html?role=editor&amp;next=%2Feditor.html">编辑员</a>
 <a data-login-role="reviewer" href="/admin-login.html?role=reviewer&amp;next=%2Freviewer.html">审核员</a>
 </nav>
-<p class="login-role-purpose" id="rolePurpose"></p>
 <form autocomplete="off" class="admin-login-form" id="adminLoginForm">
 <label><span id="usernameLabel">账号</span><input autocapitalize="off" autocomplete="off" data-1p-ignore="" data-lpignore="true" id="loginUsername" name="loginUsername" placeholder="后台账号" readonly="" required="" spellcheck="false"/></label>
 <label><span id="passwordLabel">密码</span><div class="staff-password-input"><input autocomplete="new-password" data-1p-ignore="" data-lpignore="true" id="loginPassword" name="loginPassword" placeholder="登录密码" readonly="" required="" type="password"/><button aria-label="显示密码" aria-pressed="false" class="staff-password-toggle" id="toggleLoginPassword" type="button"><svg aria-hidden="true" class="eye-open" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg><svg aria-hidden="true" class="eye-closed" viewBox="0 0 24 24"><path d="m3 3 18 18M10.7 6.1A10.8 10.8 0 0 1 12 6c6 0 9.5 6 9.5 6a15 15 0 0 1-2.7 3.3M6.2 6.3C3.8 8 2.5 12 2.5 12s3.5 6 9.5 6a9.9 9.9 0 0 0 3-.5M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div></label>
@@ -42,12 +41,6 @@
       const accountText = { admin: "管理员账号", reviewer: "审核员账号", editor: "编辑员账号" };
       const titleText = { admin: "管理员登录", reviewer: "审核员登录", editor: "编辑员登录" };
       const message = document.querySelector("#loginMessage");
-      const roleBriefs = {
-        admin: '学习任务 · 题库维护 · 学习统计 · 角色管理',
-        editor: '来源核对 · 材料脱敏 · 情景编写 · 提交审核',
-        reviewer: '内容核验 · 审核发布 · 退回修改'
-      };
-      document.querySelector('#rolePurpose').textContent = roleBriefs[role] || roleBriefs.admin;
       const isGithubPages = location.hostname.endsWith(".github.io");
       document.title = (titleText[role] || "后台登录") + " | 南开校园安全卫士";
       document.querySelector("#loginTitle").textContent = titleText[role] || "工作人员登录";
