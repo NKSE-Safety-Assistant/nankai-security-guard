@@ -1153,6 +1153,21 @@ function profileMatchesTask(profile, task) {
   return scopes.includes(`${profile.studyStage}${profile.grade}级`.replace(/\s/g, ""));
 }
 
+function countActiveStudentsForTaskScope(targetScope) {
+  const task = { targetScope: String(targetScope || "").trim() };
+  return dbAdapter.readMysqlStudentProfiles().filter((profile) => profileMatchesTask(profile, task)).length;
+}
+
+function validateExpectedStudentCount(expectedCountValue, targetScope) {
+  const expectedCount = Number(expectedCountValue);
+  const eligibleCount = countActiveStudentsForTaskScope(targetScope);
+  const fail = (message) => { const error = new Error(message); error.statusCode = 422; throw error; };
+  if (!Number.isInteger(expectedCount) || expectedCount < 1) fail("应完成人数须为大于 0 的整数。");
+  if (eligibleCount < 1) fail("所选培养层级和年级当前没有在籍学生，无法发布学习任务。请先在学生管理中导入或启用学生档案。");
+  if (expectedCount > eligibleCount) fail(`应完成人数不能超过所选范围内的在籍学生总数 ${eligibleCount} 人。`);
+  return { expectedCount, eligibleCount };
+}
+
 function buildQuizReport(task = null) {
   const taskId = task?.id || "";
   const questions = dbAdapter.readMysqlQuizQuestions();
@@ -1210,7 +1225,8 @@ function validatedQuizTaskInput(body) {
   if (startTime !== null && endTime !== null && startTime >= endTime) fail("截止时间必须晚于开始时间。");
   const availableCount = dbAdapter.readMysqlQuizQuestions().filter((item) => categories.includes(item.category)).length;
   if (availableCount < questionCount) fail(`所选学习主题当前仅有 ${availableCount} 道可用题目，少于任务要求的 ${questionCount} 道。`);
-  return { title, targetScope, expectedCount: Math.max(0, Number(body.expectedCount) || 0), categories, questionCount, passScore, startsAt, endsAt };
+  const { expectedCount } = validateExpectedStudentCount(body.expectedCount, targetScope);
+  return { title, targetScope, expectedCount, categories, questionCount, passScore, startsAt, endsAt };
 }
 
 function writeJson(filePath, data) {
@@ -1835,8 +1851,15 @@ async function handleApi(request, response, url) {
       sendJson(response, 422, { error: `所选学习主题当前仅有 ${availableQuestions.length} 道可用题目，少于任务要求的 ${questionCount} 道，还缺 ${shortage} 道，无法发布当前学习任务。` });
       return true;
     }
+    let expectedCount;
+    try {
+      expectedCount = validateExpectedStudentCount(body.expectedCount, targetScope).expectedCount;
+    } catch (error) {
+      sendJson(response, error.statusCode || 422, { error: error.message });
+      return true;
+    }
     const task = dbAdapter.createMysqlQuizTask({
-      id: "task-" + crypto.randomBytes(8).toString("hex"), title, targetScope, expectedCount: Math.max(0, Number(body.expectedCount) || 0), categories, questionCount, passScore,
+      id: "task-" + crypto.randomBytes(8).toString("hex"), title, targetScope, expectedCount, categories, questionCount, passScore,
       startsAt, endsAt, status: body.status === "paused" ? "paused" : "active", createdBy: session.feishuUserId
     });
     sendJson(response, 201, { task });

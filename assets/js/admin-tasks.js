@@ -70,6 +70,6 @@
   groups.forEach(([title, fields]) => { const fieldset = document.createElement('fieldset'); fieldset.className = 'task-form-group' + (title === '有效时间' ? ' task-form-time' : title === '基本信息' ? ' task-form-basic' : ''); const legend = document.createElement('legend'); legend.textContent = title; const row = document.createElement('div'); row.className = 'task-form-fields'; fields.forEach(field => row.append(field)); fieldset.append(legend,row); grid.append(fieldset); });
   const timeGroup = grid.querySelector('.task-form-time'); const scopeGroup = document.querySelector('#taskForm > .admin-v2-fieldset');
   if (timeGroup && scopeGroup) { const layout = document.createElement('div'); layout.className = 'task-schedule-scope-layout'; grid.after(layout); layout.append(timeGroup, scopeGroup); }
-  const expected = document.querySelector('#taskForm [name="expectedCount"]'); const hint = document.createElement('small'); hint.textContent = '填 0 表示不设目标人数，统计将显示实际完成人数。'; expected.after(hint);
+  const expected = document.querySelector('#taskForm [name="expectedCount"]'); const hint = document.createElement('small'); hint.id = 'taskExpectedCountHint'; hint.textContent = '请选择适用范围后填写人数，不能超过匹配的在籍学生总数。'; expected.after(hint);
   renderTable(); renderAnalyticsTaskList();
 })();
