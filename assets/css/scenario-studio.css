@@ -1532,6 +1532,87 @@
   color: #3c1c4e;
 }
 
+.ss-obs-opt-card:disabled {
+  cursor: default;
+}
+
+.ss-obs-opt-card.is-opt-correct {
+  background: #eefaf3;
+  border-color: #86efac;
+  color: #14532d;
+}
+
+.ss-obs-opt-card.is-opt-wrong {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #7f1d1d;
+}
+
+.ss-obs-opt-card.is-opt-missed {
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #78350f;
+}
+
+.ss-obs-opt-card.is-opt-excluded {
+  background: #f8f6fa;
+  border-color: #e4d8ea;
+  color: #5c4e67;
+}
+
+.ss-obs-opt-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ss-obs-opt-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ss-obs-opt-badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.ss-obs-opt-badge.is-good {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.ss-obs-opt-badge.is-bad {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.ss-obs-opt-badge.is-warn {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.ss-obs-opt-badge.is-muted {
+  background: #efeaf3;
+  color: #6b5e76;
+}
+
+.ss-obs-opt-fb {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #554861;
+  padding-top: 4px;
+  border-top: 1px dashed #dfd3e6;
+}
+
 .ss-check-box {
   flex-shrink: 0;
   width: 20px;
@@ -1550,6 +1631,18 @@
 .ss-obs-opt-card.is-checked .ss-check-box {
   background: #5a366f;
   border-color: #5a366f;
+  color: #ffffff;
+}
+
+.ss-obs-opt-card.is-opt-correct .ss-check-box {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+}
+
+.ss-obs-opt-card.is-opt-wrong .ss-check-box {
+  background: #dc2626;
+  border-color: #dc2626;
   color: #ffffff;
 }
 

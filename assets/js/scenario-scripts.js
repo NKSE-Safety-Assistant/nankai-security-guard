@@ -212,12 +212,13 @@
         { id: "cluePower", label: "插排状态", value: "待查看（铭牌功率与线皮温度）", tone: "muted", lockedUntilClue: "c1" },
         { id: "clueCloth", label: "周边杂物", value: "待查看（床单和纸箱离得近）", tone: "muted", lockedUntilClue: "c2" },
         { id: "envRisk", label: "用电合规", value: "待查看（电器功率与无人看管）", tone: "muted", lockedUntilClue: "c3" },
-        { id: "support", label: "报修渠道", value: "楼栋宿管 / 宿舍安全员", tone: "safe" }
+        { id: "support", label: "报修渠道", value: "楼栋宿管 / 保卫处(八里台23508962·津南85358962)", tone: "safe" }
       ],
       expAct1: {
         lines: [
-          { speaker: "室友小林", text: "七点那节选修课要迟到了！这电热锅我先开个小档保温，咱下课回来直接吃，上学期我这么煮也没事。", kind: "other" },
-          { speaker: "宿舍现场", text: "床下那个插排还插着台式机电源、平板快充和充电宝，电热锅刚烧开过一次，插排边上有股微微的塑料味。", kind: "system" }
+          { speaker: "室友小林", text: "七点那节二主楼选修课要迟到了！这电热锅我先开个小档保温，咱下课回寝室直接吃，上学期我这么煮也没事。", kind: "other" },
+          { speaker: "宿舍现场", text: "床下那个插排还插着台式机电源、平板快充和充电宝，电热锅刚烧开过一次，插排边上有股微微的塑料味。", kind: "system" },
+          { speaker: "室友小林", text: "哎呀别磨蹭了，真没啥事，宿管这会儿在一楼值班室呢！", kind: "other" }
         ],
         prompt: "离上课还剩不到十分钟，室友催着一起出门，你先怎么应对？",
         choices: [
@@ -392,13 +393,14 @@
         { id: "claimed", label: "对方说法", value: "电商销量推广兼职", tone: "neutral" },
         { id: "cluePay", label: "收款账户", value: "待核对（对方让转进谁的卡）", tone: "muted", lockedUntilClue: "f1" },
         { id: "clueLink", label: "下载软件", value: "待核对（浏览器下载的无备案安装包）", tone: "muted", lockedUntilClue: "f2" },
-        { id: "clueLaw", label: "官方口径", value: "待核对（反诈平台对垫付返利的定性）", tone: "muted", lockedUntilClue: "f3" }
+        { id: "clueLaw", label: "官方口径", value: "待核对（96110及保卫处反诈提示）", tone: "muted", lockedUntilClue: "f3" }
       ],
       expAct1: {
         lines: [
           { speaker: "派单员陈经理", text: "同学你好！新人第一单给合作店铺点个收藏截屏发我，直接转你 18.8 红包，一分钱不用垫。", kind: "other" },
-          { speaker: "群友", text: "刚做了两单提现 85 到支付宝了，比晒太阳发传单香多了。[截图]", kind: "other" },
-          { speaker: "个人想法", text: "正好这月手头紧，群里好几个人都在晒到账图，点一下关注应该也不吃亏。", kind: "system" }
+          { speaker: "群友", text: "刚做了两单提现 85 到支付宝了，比在校园发传单轻松多了。[截图]", kind: "other" },
+          { speaker: "个人想法", text: "正好这月生活费见底，群里五六个人接连晒了收款图，只点个收藏应该吃不了亏。", kind: "system" },
+          { speaker: "下铺室友", text: "咦你也加了这个校园兼职群？我看群主刚才又新放了十个点赞名额。", kind: "other" }
         ],
         prompt: "面对“点关注就领 18.8 元、不垫钱”的群消息，你打算怎么做？",
         choices: [
@@ -438,7 +440,7 @@
         choices: [
           { id: "f2_block", text: "彻底收手不转一分钱，保留聊天和网址截屏退群并提醒同群同学", tag: "截屏留证退群", riskDelta: -18, isOptimal: true, feedback: "果断收手，顺带把截图发给同寝同学提了醒，没人往里继续填钱。", next: "act3_final" },
           { id: "f2_mute", text: "自己把派单员拉黑退群完事，不好意思跟刚问你的同学多提这事", tag: "自己退群不声张", riskDelta: 10, feedback: "你自己没亏钱，不过刚才跃跃欲试的室友晚上还在群里问别人能不能接。", next: "act3_final" },
-          { id: "f2_pay_more", text: "想着只要把最后这笔任务走完就能连本带利全退回来，凑钱转进去", tag: "继续加钱硬补", riskDelta: 32, feedback: "刚转完对方马上发来“操作超时系统卡单”，要求再补 5000 元解冻金。", next: "act3_final" }
+          { id: "f2_pay_more", text: "想着只要把最后这笔任务走完就能连本带利全退回来，凑钱转进去", tag: "继续加钱硬补", riskDelta: 32, feedback: "刚转完对方马上发来“操作超时系统卡单”，接着账号就被拉黑，几千元生活费直接打水漂！", next: "danger_incident" }
         ]
       },
       expAct3: {
@@ -478,24 +480,25 @@
         { id: "mood", label: "室友状态", value: "刚转走 3000，被恐吓要再转 5000 才能提现", tone: "danger" },
         { id: "risk", label: "最急的事", value: "手机输密码界面已经打开，随时按指纹确认", tone: "danger" },
         { id: "verify", label: "查证情况", value: "待带他核对收款人和 96110", tone: "muted", lockedUntilClue: "fh1" },
-        { id: "support", label: "求助电话", value: "96110 反诈中心 / 校保卫处", tone: "safe" }
+        { id: "support", label: "求助电话", value: "96110 / 保卫处(23508962·津南85358962)", tone: "safe" }
       ],
       helperAct1: {
         lines: [
-          { speaker: "室友小林", text: "你别拉我！对面说再不把 5000 解冻费转过去，刚才那 3000 本金系统直接作废，还要发通知给学校辅导员！", kind: "other" },
-          { speaker: "手机屏幕", text: "小林手都在抖，支付页面已经输到四位密码了。", kind: "system" }
+          { speaker: "室友小苏", text: "你别拉我！对面说再不把 5000 解冻费转过去，刚才那 3000 本金系统直接作废，还要发通知给学校辅导员！", kind: "other" },
+          { speaker: "手机屏幕", text: "小苏手都在抖，支付页面已经输到四位密码了。", kind: "system" },
+          { speaker: "室友小苏", text: "我就差按最后一下指纹就能把三千拿回来了，求你别拦着我！", kind: "other" }
         ],
         prompt: "室友急着要按支付密码“捞回 3000 本金”，你当面怎么劝最能拦住他？",
         choices: [
-          { id: "fh1_calm", text: "“先停五秒别按！我陪你想办法找回这三千，但这一笔要是也出去真成八千了！”", tag: "先稳住手别按", riskDelta: 24, isOptimal: true, feedback: "听到你要陪他一起想办法找回那三千，小林动作停了一瞬，抬头喘了口气。", next: "act2_clue" },
-          { id: "fh1_scold", text: "“怎么这么蠢！全班天天放反诈宣传你聋了吗，快把手机放下来！”", tag: "大声责骂", riskDelta: -24, feedback: "小林脸一下涨红：“我的钱我自己担着，不用你在这马后炮！”差点当场背过身点确认。", next: "act2_clue" },
-          { id: "fh1_wait", text: "“哎呀那要不先凑凑看，说不定把这笔走完人家真把钱退回来了？”", tag: "随声附和", riskDelta: -28, feedback: "这句话彻底卸掉了小林最后的防备，手指刚要落下去就被另一位室友慌忙拦住。", next: "act2_clue" }
+          { id: "fh1_calm", text: "“先停五秒别按！我陪你想办法找回这三千，但这一笔要是也出去真成八千了！”", tag: "先稳住手别按", riskDelta: 24, isOptimal: true, feedback: "听到你要陪他一起想办法找回那三千，小苏动作停了一瞬，抬头喘了口气。", next: "act2_clue" },
+          { id: "fh1_scold", text: "“怎么这么蠢！全班天天放反诈宣传你聋了吗，快把手机放下来！”", tag: "大声责骂", riskDelta: -24, feedback: "小苏脸一下涨红：“我的钱我自己担着，不用你在这马后炮！”差点当场背过身点确认。", next: "act2_clue" },
+          { id: "fh1_wait", text: "“哎呀那要不先凑凑看，说不定把这笔走完人家真把钱退回来了？”", tag: "随声附和", riskDelta: -28, feedback: "这句话彻底卸掉了小苏最后的防备，手指刚要落下去就被另一位室友慌忙拦住。", next: "act2_clue" }
         ]
       },
       helperAct2Clues: {
         title: "陪着慌神的室友当场看这三样",
         prompt: "人在着急时讲大道理听不进去，陪他看眼前的实证（至少确认 2 处）：",
-        lines: [{ speaker: "现场情况", text: "你拉着小林把手机放在桌上，逐项打开核对。", kind: "system" }],
+        lines: [{ speaker: "现场情况", text: "你拉着小苏把手机放在桌上，逐项打开核对。", kind: "system" }],
         clues: [
           { id: "fh1", icon: "01", title: "比对前两笔收款人名字", summary: "翻出转账记录看户名和卡号", verifyDetail: "两次转账收款人名字完全不同，都是陌生私人卡，根本不是公司账户。", riskDelta: 12, intelKey: "verify", intelValue: "看清收款方全是个人散户" },
           { id: "fh2", icon: "02", title: "在反诈 App 查对方链接", summary: "把对方发来的域名贴进去查一下", verifyDetail: "系统直接弹出红色风险拦截提示，明确标注涉诈网址。", riskDelta: 12, intelKey: "risk", intelValue: "反诈平台已标红涉诈网址" },
@@ -504,12 +507,12 @@
       },
       helperAct3: {
         timeoutChoiceIndex: 1,
-        lines: [{ speaker: "室友小林", text: "天……真要是转出去八千块我这学期生活费就没了。但我觉得好丢人，不想去报警行吗？", kind: "other" }],
+        lines: [{ speaker: "室友小苏", text: "天……真要是转出去八千块我这学期生活费就没了。但我觉得好丢人，不想去报警行吗？", kind: "other" }],
         prompt: "5000 元总算没转出去，对前面已经损失的那 3000 元怎么帮他收尾？",
         choices: [
-          { id: "fh3_accompany", text: "安抚他别背心理包袱，帮着把聊天和流水全截屏，陪去保卫处和派出所报案", tag: "陪着留证报案", riskDelta: 20, isOptimal: true, feedback: "有你陪着做笔录，小林冷静了很多，银行和警方当天就对涉案卡走了紧急止付登记。", next: "helper_perfect" },
+          { id: "fh3_accompany", text: "安抚他别背心理包袱，帮着把聊天和流水全截屏，陪去保卫处和派出所报案", tag: "陪着留证报案", riskDelta: 20, isOptimal: true, feedback: "有你陪着做笔录，小苏冷静了很多，银行和警方当天就对涉案卡走了紧急止付登记。", next: "helper_perfect" },
           { id: "fh3_skip_police", text: "安慰他保住五千就算万幸了，嫌去派出所折腾的话把软件卸掉算了", tag: "嫌麻烦不报警", riskDelta: -8, feedback: "保住了 5000，不过错过了黄金半小时的止付窗口，而且骗子还在群里拉别人。", next: "helper_partial" },
-          { id: "fh3_leave", text: "觉得他已经听劝了，收拾东西先回图书馆自习让他自己缓一缓", tag: "半路先离开", riskDelta: -25, feedback: "你刚走十分钟，对方又发来“不打款就联系辅导员”的假公文图片，小林差点又转了 2000。", next: "helper_failed" }
+          { id: "fh3_leave", text: "觉得他已经听劝了，收拾东西先回图书馆自习让他自己缓一缓", tag: "半路先离开", riskDelta: -25, feedback: "你刚走十分钟，对方又发来“不打款就联系辅导员”的假公文图片，小苏差点又转了 2000。", next: "helper_failed" }
         ]
       },
       helperEndings: {
@@ -573,12 +576,13 @@
         { id: "sender", label: "发件邮箱", value: "待核对（点开看完整后缀）", tone: "muted", lockedUntilClue: "cy1" },
         { id: "domain", label: "网址域名", value: "待核对（看浏览器地址栏）", tone: "muted", lockedUntilClue: "cy2" },
         { id: "form", label: "要填的内容", value: "待核对（密码外还额外要什么）", tone: "muted", lockedUntilClue: "cy3" },
-        { id: "official", label: "官方入口", value: "官网书签 / 网信办服务台", tone: "safe" }
+        { id: "official", label: "官方入口", value: "官网书签(.nankai.edu.cn) / 网信办 / 保卫处23508962", tone: "safe" }
       ],
       expAct1: {
         lines: [
-          { speaker: "收件箱邮件", text: "【紧急】校园统一身份认证升级，您的账号两小时后即将停用，影响选课与成绩查询，请立即点击下方蓝色按钮完成核验。", kind: "other" },
-          { speaker: "宿舍现场", text: "今天正好是选课系统开放第一天，你用手机瞄了一眼，发现点开后的网页配色、校徽还真跟教务处平时长一个样。", kind: "system" }
+          { speaker: "收件箱邮件", text: "【紧急】南开统一身份认证系统升级，您的账号两小时后即将停用，影响选课与成绩查询，请立即点击下方蓝色按钮完成核验。", kind: "other" },
+          { speaker: "宿舍现场", text: "今天正好是选课系统开放第一天，你用手机瞄了一眼，发现点开后的网页配色、校徽还真跟平时长一个样。", kind: "system" },
+          { speaker: "对桌同学", text: "我也刚收到这封邮件！是不是得赶紧验一下，万一两点钟把咱选课通道锁了呢？", kind: "other" }
         ],
         prompt: "赶上今天要选课，看到“两小时停用”的邮件，你第一步怎么做？",
         choices: [
@@ -643,7 +647,7 @@
         lines: [{ speaker: "同学小周", text: "快帮我看看！选课前说两小时冻结统一认证，你看这网页跟学校一模一样，我把验证码填了就能保住账号了吧？", kind: "other" }],
         prompt: "同学手指就悬在“获取验证码”那儿，你开口第一句怎么拉住他？",
         choices: [
-          { id: "cyh1_stop", text: "“等下先别点发送！网页美工抄得再像也是空的，你把上面网址念给我听下是不是 .edu.cn？”", tag: "喊停先念域名", riskDelta: 24, isOptimal: true, feedback: "小周一下停住，顺手点开顶部地址栏指给你看。", next: "act2_clue" },
+          { id: "cyh1_stop", text: "“等下先别点！网址是不是 .edu.cn，你念给我听一下？”", tag: "喊停先念域名", riskDelta: 24, isOptimal: true, feedback: "小周一下停住，顺手点开顶部地址栏指给你看。", next: "act2_clue" },
           { id: "cyh1_guess", text: "“看起来还挺像真的啊，要不你先随便输个假学号试一试看能不能过？”", tag: "试着填着玩", riskDelta: -22, feedback: "去钓鱼站试着填东西同样可能触发异常跳转或误填真号，你马上反应过来得先查网址。", next: "act2_clue" },
           { id: "cyh1_scold", text: "“天天发防诈邮件白发了？这种一眼假的页面你也敢填啊！”", tag: "先吐槽两句", riskDelta: -24, feedback: "小周面子有点挂不住：“急着选课一时没注意嘛！”好在手停下来了。", next: "act2_clue" }
         ]
@@ -723,12 +727,13 @@
         { id: "reagent", label: "附近试剂", value: "待查看（确认旁边瓶子装什么）", tone: "muted", lockedUntilClue: "lc1" },
         { id: "power", label: "电源开关", value: "待查看（门口配电箱断电条件）", tone: "muted", lockedUntilClue: "lc2" },
         { id: "ext", label: "扑救方法", value: "待查看（电火和有机试剂禁忌）", tone: "muted", lockedUntilClue: "lc3" },
-        { id: "contact", label: "应急电话", value: "实验室安全负责人 / 保卫处 / 119", tone: "safe" }
+        { id: "contact", label: "应急电话", value: "课题组安全员 / 保卫处(23508962·85358962) / 119", tone: "safe" }
       ],
       expAct1: {
         lines: [
           { speaker: "实验室现场", text: "晚上九点半实验快收尾时，仪器后面那排插座忽然吱吱响了几声，紧接着冒出一股刺鼻的白烟。", kind: "alert" },
-          { speaker: "同组阿明", text: "别急着拉闸！我这组测试数据还有四十秒才导出完，等保存进 U 盘再拔线行不？", kind: "other" }
+          { speaker: "同组阿明", text: "别急着拉闸！我这组测试数据还有四十秒才导出完，等保存进 U 盘再拔线行不？", kind: "other" },
+          { speaker: "同组小刘", text: "烟好像越来越黑了，旁边就是两瓶洗柱子的有机溶剂啊，咱到底断不断？", kind: "other" }
         ],
         prompt: "烟越来越浓，阿明死盯着电脑等导出最后 40 秒，这时候你先做哪一步？",
         choices: [
@@ -761,9 +766,9 @@
         lines: [{ speaker: "同组阿明", text: "门口总闸就在手边！但火苗离试剂架没剩两指远了，咱现在先干嘛？", kind: "other" }],
         prompt: "小火苗离试剂架极近，门口开关清晰可达，你怎么做？",
         choices: [
-          { id: "le2_cutoff", text: "喊所有人撤到走廊并拨 119 和保卫处，确保自己安全的前提下顺手拍掉门口总闸关门撤出", tag: "先撤人并断总闸", riskDelta: -18, isOptimal: true, feedback: "人先全部退到走廊，总电一断火花马上弱下来，119 和老师也已经在路上。", next: "act3_final" },
+          { id: "le2_cutoff", text: "喊大伙先撤到走廊拨 119，自己顺手拍掉门口总闸再退出", tag: "先撤人并断总闸", riskDelta: -18, isOptimal: true, feedback: "人先全部退到走廊，总电一断火花马上弱下来，119 和老师也已经在路上。", next: "act3_final" },
           { id: "le2_run_silent", text: "直接跑出门走廊，既没拉门口总闸也没打报警电话，先发微信问老师怎么办", tag: "没断闸只发微信", riskDelta: 12, feedback: "人是出来了，但插座还带着电滋滋冒火，晚上老师未必能秒回微信消息。", next: "act3_final" },
-          { id: "le2_water", text: "拿旁边水盆接半盆自来水直接往冒火的插座上泼过去", tag: "带电拿水泼", riskDelta: 34, feedback: "水碰上带电电路瞬间炸出强弧光，火星四溅差点烫伤脸。", next: "act3_final" }
+          { id: "le2_water", text: "拿旁边水盆接半盆自来水直接往冒火的插座上泼过去", tag: "带电拿水泼", riskDelta: 34, feedback: "水碰上带电电路瞬间炸出强弧光，火星飞溅差点灼伤眼睛并引燃了旁边溶剂，现场失控报警！", next: "danger_incident" }
         ]
       },
       expAct3: {
@@ -867,16 +872,17 @@
     "fire-evacuation-blocked-003": makeRichCase({
       duration: "3 分钟", difficulty: 2, intelTitle: "教学楼疏散情况", intelBadge: "逃生通道", actorName: "浩然", actorRole: "同班同学", expInitMeter: 36,
       intelFields: [
-        { id: "location", label: "当前位置", value: "教学楼三楼走廊（西侧飘来烟味）", tone: "warn" },
+        { id: "location", label: "当前位置", value: "公教楼/教学楼三层走廊（西侧飘烟）", tone: "warn" },
         { id: "exit", label: "两侧楼梯", value: "待查看（西侧物料堆放与东侧通道）", tone: "muted", lockedUntilClue: "ec1" },
         { id: "elevator", label: "电梯状况", value: "待查看（火警状态下电梯安全）", tone: "muted", lockedUntilClue: "ec2" },
         { id: "smoke", label: "过烟姿势", value: "待查看（烟气高度与呼吸保护）", tone: "muted", lockedUntilClue: "ec3" },
-        { id: "rally", label: "楼外点名", value: "楼前广场安全空地", tone: "safe" }
+        { id: "rally", label: "楼外点名", value: "楼前广场空地（保卫处23508962·85358962）", tone: "safe" }
       ],
       expAct1: {
         lines: [
           { speaker: "教学楼现场", text: "警铃猛地响彻三楼走廊，西头教室门缝飘出白烟，带着刺鼻的焦味。", kind: "alert" },
-          { speaker: "同学浩然", text: "这会不会又是演习啊？我笔记和电脑还在隔壁教室呢，而且坐电梯下去才十几秒吧？", kind: "other" }
+          { speaker: "同学浩然", text: "这会不会又是演习啊？我笔记和电脑还在隔壁教室呢，而且坐电梯下去才十几秒吧？", kind: "other" },
+          { speaker: "走廊动静", text: "隔壁几间教室陆续有人推门往外探头，也有人还想回桌上收拾书包。", kind: "system" }
         ],
         prompt: "铃声刺耳且已经闻到真实焦烟味，面对同学想折返拿电脑和坐电梯，你怎么选择？",
         choices: [
@@ -911,7 +917,7 @@
         choices: [
           { id: "e2_east", text: "捂紧口鼻弯腰带大家往东楼梯走，顺便催一声“收手机快往下走”", tag: "低姿改走东楼梯", riskDelta: -18, isOptimal: true, feedback: "绕开西门口堵点后东楼梯一路畅通，大家没发生任何摔倒顺利出了大楼。", next: "act3_final" },
           { id: "e2_wait", text: "站在分岔口看着前面挤着，想着等西门人流松了再跟着过去", tag: "原地等西口松动", riskDelta: 16, feedback: "等这半分钟吸进两口刺鼻烟雾咳不停，最后还是跟着疏导老师绕往东楼梯。", next: "act3_final" },
-          { id: "e2_elevator", text: "嫌东楼梯走太远，看到电梯灯居然还亮着，咬牙钻进去按了一楼", tag: "钻进电梯下楼", riskDelta: 35, feedback: "刚下到二楼整层联动断电，电梯咔一声卡在半空，轿厢缝里开始往里钻烟。", next: "act3_final" }
+          { id: "e2_elevator", text: "嫌东楼梯走太远，看到电梯灯居然还亮着，咬牙钻进去按了一楼", tag: "钻进电梯下楼", riskDelta: 35, feedback: "刚下到二楼整层联动断电，电梯咔一声卡在半空，轿厢缝里直钻黑烟，只能困在厢内等破拆救援！", next: "danger_incident" }
         ]
       },
       expAct3: {
@@ -1019,12 +1025,13 @@
         { id: "oilRule", label: "油锅禁忌", value: "待查看（热油遇到水会怎样）", tone: "muted", lockedUntilClue: "oc1" },
         { id: "valve", label: "正确压火", value: "待查看（燃气开关与锅盖灭火毯）", tone: "muted", lockedUntilClue: "oc2" },
         { id: "crowd", label: "窗口人群", value: "待查看（围观拍照带来的阻碍）", tone: "muted", lockedUntilClue: "oc3" },
-        { id: "contact", label: "通报电话", value: "食堂安全主管 / 校保卫处 / 119", tone: "safe" }
+        { id: "contact", label: "通报电话", value: "食堂安全主管 / 保卫处(23508962·85358962) / 119", tone: "safe" }
       ],
       expAct1: {
         lines: [
           { speaker: "食堂现场", text: "中午吃饭高峰期，窗口后厨一口油锅轰地冒出高火焰，直往上舔着油烟罩。", kind: "alert" },
-          { speaker: "帮工师傅", text: "坏了烧起来了！小伙子帮我递一下旁边那盆水过来，泼进去先把火压下！", kind: "other" }
+          { speaker: "帮工师傅", text: "坏了烧起来了！小伙子帮我递一下旁边那盆水过来，泼进去先把火压下！", kind: "other" },
+          { speaker: "窗口外面", text: "排着队打饭的五六个同学端着餐盘凑在玻璃前举手机拍照，堵住了侧面进门的路。", kind: "system" }
         ],
         prompt: "档口前围了一排端餐盘举手机看的同学，师傅又急着找水泼油锅，你第一反应怎么来？",
         choices: [
@@ -1059,7 +1066,7 @@
         choices: [
           { id: "o2_clear", text: "喊大家放下手机往外散开并通好大门道，同步联系食堂安全主管、保卫处和 119", tag: "引开围观顺带报告", riskDelta: -18, isOptimal: true, feedback: "大家有序退到室外广场，大厅道口空出来，后勤主管和保安很快就赶过来接手了。", next: "act3_final" },
           { id: "o2_watch_near", text: "看锅盖好像罩住了火头也没冒出来，就在档口边站着瞧一眼灭没灭再走", tag: "站窗口边继续看", riskDelta: 12, feedback: "烟罩上面残油温度很高，而且白烟里有一氧化碳，站近处十分不安全。", next: "act3_final" },
-          { id: "o2_uncover", text: "看好像没啥黑烟冒出来，叫师傅掀起毯子一角瞄一眼里面彻底息火没有", tag: "催着掀毯看一眼", riskDelta: 30, feedback: "滚烫的油重新接触进新鲜空气，轰地一下又顺着油烟罩蹿出老高火焰。", next: "act3_final" }
+          { id: "o2_uncover", text: "看好像没啥黑烟冒出来，叫师傅掀起毯子一角瞄一眼里面彻底息火没有", tag: "催着掀毯看一眼", riskDelta: 30, feedback: "滚烫的油重新接触进新鲜空气，轰地一下又顺着油烟罩蹿出大火球并溅伤窗口旁几人！", next: "danger_incident" }
         ]
       },
       expAct3: {
@@ -1167,12 +1174,13 @@
         { id: "smoke", label: "电池异常", value: "待查看（冒浓白烟伴随嘶嘶响声）", tone: "muted", lockedUntilClue: "bc1" },
         { id: "switch", label: "急停开关", value: "待查看（棚外立柱红色急停按钮）", tone: "muted", lockedUntilClue: "bc2" },
         { id: "wind", label: "安全避让", value: "待查看（站在顺风还是上风方向）", tone: "muted", lockedUntilClue: "bc3" },
-        { id: "contact", label: "求助电话", value: "119 / 校园保卫处 24h 值班", tone: "safe" }
+        { id: "contact", label: "求助电话", value: "119 / 保卫处(八里台23508962·津南85358962)", tone: "safe" }
       ],
       expAct1: {
         lines: [
           { speaker: "充电棚现场", text: "晚上八点你下楼充电，突然听到棚里中间一辆电瓶车底下发出刺耳的嘶嘶声，紧接着浓白烟一股接一股直冒。", kind: "alert" },
-          { speaker: "高同学", text: "天啊那是我的车！新买的，我赶紧冲进去拔了插头推到空地上去免得烧连累别人！", kind: "other" }
+          { speaker: "高同学", text: "天啊那是我的车！新买的，我赶紧冲进去拔了插头推到空地上去免得烧连累别人！", kind: "other" },
+          { speaker: "路边同学", text: "这烟味道好呛人啊，棚里面是不是有总电源开关？先别往烟堆里跑！", kind: "other" }
         ],
         prompt: "电池正嘶嘶喷白烟，旁边高同学举着衣袖就要冲进浓烟堆里推车，你当场怎么反应？",
         choices: [
@@ -1207,7 +1215,7 @@
         choices: [
           { id: "b2_alarm", text: "人退在上风 15 米外顺手拍断棚外总闸，摆手喊住路人绕远，马上拨 119 和保卫处", tag: "拍急停喊人并报警", riskDelta: -18, isOptimal: true, feedback: "总闸当场切断，过路的几位同学立刻拐弯绕行，消防和巡逻保卫也第一时间接单赶来。", next: "act3_final" },
           { id: "b2_far_watch", text: "拉着朋友退得远远地看着火势，拍段小视频想发朋友圈问一下大家谁报了警没有", tag: "光看没人打报警", riskDelta: 12, feedback: "周围大家都在拍或者张望以为别人早报了，白白多烧了近两分钟才有人打通 119。", next: "act3_final" },
-          { id: "b2_tool", text: "看着隔壁车要遭殃了，抓起共享单车上的东西想进棚去硬把隔壁没烧的车拉开", tag: "冒险进棚救隔壁车", riskDelta: 34, feedback: "刚跑到第三排车旁边，高热的射流爆火伴着黑烟一下扑出来，差点烧着衣袖。", next: "act3_final" }
+          { id: "b2_tool", text: "看着隔壁车要遭殃了，抓起共享单车上的东西想进棚去硬把隔壁没烧的车拉开", tag: "冒险进棚救隔壁车", riskDelta: 34, feedback: "刚跑到第三排车旁边，高热的射流爆火伴着毒烟迎面扑来，衣服烧着、手臂灼伤！", next: "danger_incident" }
         ]
       },
       expAct3: {
@@ -1309,22 +1317,23 @@
     }),
 
     "traffic-ebike-charge-001": makeRichCase({
-      duration: "3 分钟", difficulty: 2, intelTitle: "楼侧充电情况", intelBadge: "飞线停放", actorName: "小周", actorRole: "想甩线图省事的车主", expInitMeter: 30,
+      duration: "3 分钟", difficulty: 2, intelTitle: "楼侧充电情况", intelBadge: "飞线停放", actorName: "大宇", actorRole: "想甩线图省事的车主", expInitMeter: 30,
       intelFields: [
         { id: "location", label: "停放位置", value: "宿舍楼门侧边的人行路与安全口旁", tone: "warn" },
         { id: "wire", label: "充电方式", value: "待查看（二楼窗外垂下来的家用插排）", tone: "muted", lockedUntilClue: "tc1" },
         { id: "weather", label: "环境情况", value: "待查看（雨后路面与行人通道）", tone: "muted", lockedUntilClue: "tc2" },
         { id: "rule", label: "校规规定", value: "待查看（校园集中充电规定）", tone: "muted", lockedUntilClue: "tc3" },
-        { id: "contact", label: "正规设施", value: "室外智能集中充电棚 / 保卫处交通科", tone: "safe" }
+        { id: "contact", label: "正规设施", value: "室外智能棚 / 保卫处(23508962·85358962)", tone: "safe" }
       ],
       expAct1: {
         lines: [
-          { speaker: "同学小周", text: "集中充电棚要绕两栋楼走三百多米，我就剩最后一格电了，从二楼宿舍窗甩根插排下来充一小时，吃完晚饭回来立马拔掉。", kind: "other" },
-          { speaker: "宿舍楼外", text: "那根橙色长拖线板晃晃悠悠从二楼垂到一楼楼门口必经人行路上，傍晚刚落过一阵小雨，地上水泥还有几块积水。", kind: "system" }
+          { speaker: "同学大宇", text: "集中充电棚要绕两栋楼走三百多米，我就剩最后一格电了，从二楼宿舍窗甩根插排下来充一小时，吃完晚饭回来立马拔掉。", kind: "other" },
+          { speaker: "宿舍楼外", text: "那根橙色长拖线板晃晃悠悠从二楼垂到一楼楼门口必经人行路上，傍晚刚落过一阵小雨，地上水泥还有几块积水。", kind: "system" },
+          { speaker: "同学大宇", text: "我手里正好有个干塑料袋，待会一裹应该淋不进水吧？", kind: "other" }
         ],
         prompt: "面对“就充一小时图省事”的二楼飞线，你先打算怎么选？",
         choices: [
-          { id: "t1_refuse", text: "嫌远也得走过去，哪怕多花三分钟还是自己推去集中车棚", tag: "推去集中车棚", riskDelta: -10, isOptimal: true, feedback: "你自己没跟着拉线，不过看到小周还蹲在车旁边找塑料袋包插头，准备上去劝他看清隐患。", next: "act2_clue" },
+          { id: "t1_refuse", text: "嫌远也得走过去，哪怕多花三分钟还是自己推去集中车棚", tag: "推去集中车棚", riskDelta: -10, isOptimal: true, feedback: "你自己没跟着拉线，不过看到大宇还蹲在车旁边找塑料袋包插头，准备上去劝他看清隐患。", next: "act2_clue" },
           { id: "t1_hesitate", text: "觉得雨后拉电线有点玄乎，蹲下来摸看接头处干不干再拿主意", tag: "先蹲下查一查", riskDelta: 10, feedback: "弯腰凑近看清，插排屁股刚好搁在带水渍的台阶边，外壳已经潮乎乎的。", next: "act2_clue" },
           { id: "t1_doit", text: "随手摸个干塑料袋给插排包上两层，“包严实防雨，回来早点拔没事”", tag: "套袋凑合防雨", riskDelta: 24, feedback: "刚走出去不到五十米，后面骑车回寝室的一个同学差点被那根跨路的黑线连车带人绊倒。", next: "act1_relaxed" }
         ],
@@ -1350,12 +1359,12 @@
       },
       expAct2: {
         timeoutChoiceIndex: 1,
-        lines: [{ speaker: "同学小周", text: "好吧好吧这湿地面确实看着吓人，我收线就是。不过刚才路过那边集中棚好像快停满了，要不先别停棚里？", kind: "other" }],
+        lines: [{ speaker: "同学大宇", text: "好吧好吧这湿地面确实看着吓人，我收线就是。不过刚才路过那边集中棚好像快停满了，要不先别停棚里？", kind: "other" }],
         prompt: "眼看近处的车棚插座挺满，天气又阴沉沉的，接下来怎么安顿车辆？",
         choices: [
           { id: "t2_park", text: "多走两步去找校内下一个规范充电点位，或者停进合法车位等有空位再充", tag: "换下个正规点", riskDelta: -18, isOptimal: true, feedback: "拐个弯到前面宿舍区旁边的智能棚刚好有两个空位，带雨棚有自动断电，踏实了。", next: "act3_final" },
           { id: "t2_wait_wire", text: "先推去路边便利店旁停着，问老板能不能借个窗口延长线临时充一会儿", tag: "找旁边底商借线", riskDelta: 18, feedback: "只要还是私自扯出去的普通延长线，照样缺过载自停保护，风吹雨打一样危险。", next: "act3_final" },
-          { id: "t2_stairs", text: "既然雨水潮且外边满位，把电瓶拆下来直接拎进宿舍卫生间或楼梯口充", tag: "拆进楼里面充", riskDelta: 30, feedback: "把大电瓶拆进住人的楼道甚至宿舍里充，比室外飞线更要命，出事浓烟顺着楼道直接往上灌。", next: "act3_final" }
+          { id: "t2_stairs", text: "既然雨水潮且外边满位，把电瓶拆下来直接拎进宿舍卫生间或楼梯口充", tag: "拆进楼里面充", riskDelta: 30, feedback: "电池刚抱进楼梯间充上电不到半小时就热失控冒烟，浓烟顺着楼道直灌上二三楼，酿成严重火险！", next: "danger_incident" }
         ]
       },
       expAct3: {
@@ -1380,31 +1389,31 @@
         { id: "support", label: "校园设施", value: "室外智能棚 / 保卫处管理平台", tone: "safe" }
       ],
       helperAct1: {
-        lines: [{ speaker: "同学小周", text: "哥们帮忙在二楼顺着窗口把那根橙色插排给我扔下来呗？充一小时我保证准点拔！", kind: "other" }],
+        lines: [{ speaker: "同学大宇", text: "哥们帮忙在二楼顺着窗口把那根橙色插排给我扔下来呗？充一小时我保证准点拔！", kind: "other" }],
         prompt: "朋友在楼下喊你从二楼往外甩插排线，你作为室友怎么回应？",
         choices: [
-          { id: "th1_persuade", text: "“别从窗户甩啦，我下来陪你推车去集中棚就三分钟！地面还湿呢太滑了。”", tag: "主动下楼陪他推车", riskDelta: 24, isOptimal: true, feedback: "听说你下楼陪他一起走一趟，小周本来不好意思的懒劲儿一下退了：“行，你等我先推好。”", next: "act2_clue" },
+          { id: "th1_persuade", text: "“别从窗户甩啦，我下来陪你推车去集中棚就三分钟！地面还湿呢太滑了。”", tag: "主动下楼陪他推车", riskDelta: 24, isOptimal: true, feedback: "听说你下楼陪他一起走一趟，大宇本来不好意思的懒劲儿一下退了：“行，你等我先推好。”", next: "act2_clue" },
           { id: "th1_cover", text: "“拿你真没辙，我先放下去你手脚利索插上，我在窗户这儿看着点宿管。”", tag: "顺手帮放线还望风", riskDelta: -26, feedback: "帮朋友打掩护放飞线不仅俩人一起吃通报，这湿漉漉地面随时出漏电短路！先拉住看看隐患。", next: "act2_clue" },
-          { id: "th1_cold", text: "“你自私不自私啊想把全楼点着？”在窗口冲他吼了两句把窗哐当关上", tag: "关窗隔空开骂", riskDelta: -20, feedback: "小周当场被骂恼了：“关你啥事我找隔壁宿舍拉！”得赶紧下去当面把他讲服。", next: "act2_clue" }
+          { id: "th1_cold", text: "“你自私不自私啊想把全楼点着？”在窗口冲他吼了两句把窗哐当关上", tag: "关窗隔空开骂", riskDelta: -20, feedback: "大宇当场被骂恼了：“关你啥事我找隔壁宿舍拉！”得赶紧下去当面把他讲服。", next: "act2_clue" }
         ]
       },
       helperAct2Clues: {
         title: "下楼陪他当面认准这三点",
         prompt: "比起空口骂他，摆开这三件实情（至少核对 2 项）：",
-        lines: [{ speaker: "现场情况", text: "你跑下楼走到小周停车的位置，指着现场几个细节跟他比一比。", kind: "system" }],
+        lines: [{ speaker: "现场情况", text: "你跑下楼走到大宇停车的位置，指着现场几个细节跟他比一比。", kind: "system" }],
         clues: [
           { id: "thc1", icon: "01", title: "家用插排压根不自己断电", summary: "说说正规智能桩多了什么保护", verifyDetail: "智能充电桩有充满了自动断电和漏水断电保护；楼上扔下去的排插只要充电器发疯就一直通下去。", riskDelta: 12, intelKey: "verify", intelValue: "明白家用线没自动断电" },
           { id: "thc2", icon: "02", title: "深色长线晚上在路边隐身", summary: "看一看夜黑路过行人的角度", verifyDetail: "刚落完雨天也黑，过路骑车急走的人根本看不见低空拦着一根黑电线，一钩就是一个大跟头。", riskDelta: 12, intelKey: "risk", intelValue: "看清绊倒行人加漏水风险" },
-          { id: "thc3", icon: "03", title: "车紧靠门洞万一着火堵死人", summary: "指给他看旁边一二楼唯一出口", verifyDetail: "车正好顶着单元进出门洞停放，真冒烟起火，黑烟直灌楼梯间全楼上面根本下不来。", riskDelta: 10, intelKey: "mood", intelValue: "小周完全信服同意去车棚" }
+          { id: "thc3", icon: "03", title: "车紧靠门洞万一着火堵死人", summary: "指给他看旁边一二楼唯一出口", verifyDetail: "车正好顶着单元进出门洞停放，真冒烟起火，黑烟直灌楼梯间全楼上面根本下不来。", riskDelta: 10, intelKey: "mood", intelValue: "大宇完全信服同意去车棚" }
         ]
       },
       helperAct3: {
         timeoutChoiceIndex: 1,
-        lines: [{ speaker: "同学小周", text: "听你的不甩线啦！不过我看路口另一排乱停了好几辆单车挡着消防牌，咱走不走？", kind: "other" }],
+        lines: [{ speaker: "同学大宇", text: "听你的不甩线啦！不过我看路口另一排乱停了好几辆单车挡着消防牌，咱走不走？", kind: "other" }],
         prompt: "陪着朋友收了线准备出发，接下来怎么把这趟办得最妥当？",
         choices: [
           { id: "th3_all", text: "两个人把车推进正规车棚充上，顺手拍下占消防道的乱停车辆发到校园隐患上报", tag: "送进车棚顺手报隐患", riskDelta: 20, isOptimal: true, feedback: "朋友安心接上充电了，通道乱停现象也很快有巡逻人员过来整理恢复畅通。", next: "helper_perfect" },
-          { id: "th3_half", text: "听他说好不飞线，你自己先上楼回寝，没看着他真正往规范棚推过去", tag: "口头说完没跟着走", riskDelta: -6, feedback: "走回一半看着阴天下雨，小周差点又鬼使神差想拆下电池抱回楼里充，好在门口宿管瞪了一眼挡下了。", next: "helper_partial" },
+          { id: "th3_half", text: "听他说好不飞线，你自己先上楼回寝，没看着他真正往规范棚推过去", tag: "口头说完没跟着走", riskDelta: -6, feedback: "走回一半看着阴天下雨，大宇差点又鬼使神差想拆下电池抱回楼里充，好在门口宿管瞪了一眼挡下了。", next: "helper_partial" },
           { id: "th3_battery", text: "看快下雨怕车淋湿电路，替他想了个招：“算了你拆下电瓶拎进楼梯间避雨充吧！”", tag: "教他把电瓶拎进楼", riskDelta: -30, feedback: "电瓶拎进楼宇宿舍是所有火灾教训里最致命的那条红线，一句馊主意害全楼悬在半空。", next: "helper_failed" }
         ]
       },
@@ -1463,12 +1472,13 @@
         { id: "behavior", label: "对方状态", value: "待查看（连续几次跟着拐弯）", tone: "muted", lockedUntilClue: "sc1" },
         { id: "shelter", label: "亮灯去处", value: "待查看（附近岗亭、店铺与监控区）", tone: "muted", lockedUntilClue: "sc2" },
         { id: "call", label: "求救联络", value: "待查看（打语音还是慢慢发文字）", tone: "muted", lockedUntilClue: "sc3" },
-        { id: "contact", label: "校园保卫", value: "校保卫处 24h 值班 / 110", tone: "safe" }
+        { id: "contact", label: "校园保卫", value: "保卫处24h(23508962·津南85358962) / 110", tone: "safe" }
       ],
       expAct1: {
         lines: [
           { speaker: "夜归现场", text: "晚上十点四十自习完走回宿舍，路上灯光不太亮，身后二十米左右的脚步声跟着你拐过了两个路口。", kind: "system" },
-          { speaker: "个人念头", text: "是不是我太紧张了？万一恰好同一幢楼的同学回头看了多尴尬……前头右拐有条抄近的黑窄道能少走两分钟，左前方主路挺亮要稍微多绕半圈。", kind: "self" }
+          { speaker: "个人念头", text: "是不是我太紧张了？万一恰好同一幢楼的同学回头看了多尴尬……前头右拐有条抄近的黑窄道能少走两分钟，左前方主路挺亮要稍微多绕半圈。", kind: "self" },
+          { speaker: "夜归现场", text: "你下意识加快半拍步子，背后那个脚步间隔两秒竟然也跟着紧了一紧。", kind: "alert" }
         ],
         prompt: "心里觉得不太对劲，前面刚好岔开一条暗近道和一条明亮主路，你走哪边？",
         choices: [
@@ -1605,20 +1615,21 @@
     }),
 
     "lab-chemical-waste-001": makeRichCase({
-      duration: "3 分钟", difficulty: 2, intelTitle: "实验室废液情况", intelBadge: "废液分类", actorName: "小林", actorRole: "急着下班吃饭搭档", expInitMeter: 33,
+      duration: "3 分钟", difficulty: 2, intelTitle: "实验室废液情况", intelBadge: "废液分类", actorName: "嘉琪", actorRole: "急着下班吃饭搭档", expInitMeter: 33,
       intelFields: [
         { id: "location", label: "作业位置", value: "化学实验室通风橱旁废液架", tone: "warn" },
         { id: "liquid", label: "烧杯余液", value: "待查看（没贴任何标签的不明残液）", tone: "muted", lockedUntilClue: "wc1" },
         { id: "barrel", label: "墙角废桶", value: "待查看（标签磨得看不清的旧桶）", tone: "muted", lockedUntilClue: "wc2" },
         { id: "reaction", label: "混倒反应", value: "待查看（酸碱不相容会怎样）", tone: "muted", lockedUntilClue: "wc3" },
-        { id: "contact", label: "责任渠道", value: "实验室安全负责人 / 设备管理部门", tone: "safe" }
+        { id: "contact", label: "责任渠道", value: "实验室安全负责人 / 保卫处(23508962·85358962)", tone: "safe" }
       ],
       expAct1: {
         lines: [
-          { speaker: "同组小林", text: "五点半食堂红烧肉快抢空了！最后半杯就剩四五十毫升洗液，写标签装瓶太慢，咱直接顺手倒进地上那个大桶就下楼吧。", kind: "other" },
-          { speaker: "实验台现场", text: "手里小烧杯上一张签纸也没有；而地上那个半满的蓝色塑料大桶外皮字迹也磨掉了一半，看不清底下本来装什么酸还是有机相。", kind: "system" }
+          { speaker: "同组嘉琪", text: "五点半食堂红烧肉快抢空了！最后半杯就剩四五十毫升洗液，写标签装瓶太慢，咱直接顺手倒进地上那个大桶就下楼吧。", kind: "other" },
+          { speaker: "实验台现场", text: "手里小烧杯上一张签纸也没有；而地上那个半满的蓝色塑料大桶外皮字迹也磨掉了一半，看不清底下本来装什么酸还是有机相。", kind: "system" },
+          { speaker: "同组嘉琪", text: "真没事儿，我师兄平时急着赶饭点有时候也顺手倒一点，走晚了窗口没热菜了！", kind: "other" }
         ],
-        prompt: "饿着肚子又急着收工，小林手里正晃着烧杯朝未知废液桶倾身过去，你怎么决定？",
+        prompt: "饿着肚子又急着收工，嘉琪手里正晃着烧杯朝未知废液桶倾身过去，你怎么决定？",
         choices: [
           { id: "w1_stop", text: "先伸手把杯子和桶挡一下：“几十毫升都不准盲倒，放进通风橱看清再走”", tag: "先按住放通风橱", riskDelta: -12, isOptimal: true, feedback: "俩人在通风橱边停了下来，先把没贴条的余液放稳再去仔细对一对齐备账本和桶标。", next: "act2_clue" },
           { id: "w1_doubt", text: "站旁边心里也拿不准：“好像不对劲吧，咱凑上去仔细辨一下桶上模糊字再倒？”", tag: "心里打鼓先看桶", riskDelta: 8, feedback: "蹲到桶边一瞅，残缺标签只隐约剩一个“卤”还是“酸”字边角，根本辨不清到底是什么。", next: "act2_clue" },
@@ -1646,12 +1657,12 @@
       },
       expAct2: {
         timeoutChoiceIndex: 1,
-        lines: [{ speaker: "同组小林", text: "卧槽……幸亏刚才没一股脑倒进去，酸性桶倒强碱那不是直接喷溅出来嘛！这杯现怎么收拾完走？", kind: "other" }],
+        lines: [{ speaker: "同组嘉琪", text: "卧槽……幸亏刚才没一股脑倒进去，酸性桶倒强碱那不是直接喷溅出来嘛！这杯现怎么收拾完走？", kind: "other" }],
         prompt: "既然已经明白不能混进那只桶里，当下怎么按规范把这杯余液收好？",
         choices: [
           { id: "w2_label", text: "戴好手套进通风橱分入对应碱性收集瓶（或单独装净空瓶），写全成分日期名字签再登记", tag: "分瓶写清成分签", riskDelta: -18, isOptimal: true, feedback: "一共也就多花了两分钟拿笔写标签和塞进防漏盘，既规矩又清清楚楚。", next: "act3_final" },
           { id: "w2_unlabel", text: "确定找对另一只碱性专桶倒进去了，但那桶本身旧签本来也花掉了一块，自己懒得补字记录", tag: "倒对桶没补写记录", riskDelta: 12, feedback: "这回你是没倒错，可连个清晰字条日期也没补写，下一位做实验同学过来照样迷茫。", next: "act3_final" },
-          { id: "w2_sink", text: "琢磨不过几十毫升加满一桶自来水冲稀几百倍，顺水池子放下去算了", tag: "接一大桶水稀释冲走", riskDelta: 32, feedback: "有机和危废溶液排进城市公共水池触发了在线监测排查和学院严肃通报。", next: "act3_final" }
+          { id: "w2_sink", text: "琢磨不过几十毫升加满一桶自来水冲稀几百倍，顺水池子放下去算了", tag: "接一大桶水稀释冲走", riskDelta: 32, feedback: "有机和危废溶液排进城市公共水池触发了在线监测排查，学院安全员立刻介入通报追责！", next: "danger_incident" }
         ]
       },
       expAct3: {
@@ -1676,10 +1687,10 @@
         { id: "support", label: "可请教", value: "实验室安全负责老师 / 当班高年级师兄", tone: "safe" }
       ],
       helperAct1: {
-        lines: [{ speaker: "同组小林", text: "走哇食堂好菜都要抢空了，这烧杯就底儿那点清汤水一样的液体，帮我把那个大桶盖拎一下我顺手倒了！", kind: "other" }],
+        lines: [{ speaker: "同组嘉琪", text: "走哇食堂好菜都要抢空了，这烧杯就底儿那点清汤水一样的液体，帮我把那个大桶盖拎一下我顺手倒了！", kind: "other" }],
         prompt: "搭档举着没有标签的烧杯让你帮他掀大桶盖子倒掉，你怎么劝他？",
         choices: [
-          { id: "wh1_stop", text: "“别掀盖！真撞成酸性桶一口溅脸上去饭全吃不成了，我帮你拿个瓶写字，两分钟齐活一起去。”", tag: "拦截加搭手写标签", riskDelta: 24, isOptimal: true, feedback: "你说你一块儿帮着拿瓶写字省时间，小林一下收回烧杯跟你凑去看台账了。", next: "act2_clue" },
+          { id: "wh1_stop", text: "“别掀盖！真撞成酸性桶一口溅脸上去饭全吃不成了，我帮你拿个瓶写字，两分钟齐活一起去。”", tag: "拦截加搭手写标签", riskDelta: 24, isOptimal: true, feedback: "你说你一块儿帮着拿瓶写字省时间，嘉琪一下收回烧杯跟你凑去看台账了。", next: "act2_clue" },
           { id: "wh1_yield", text: "“哎呀那我往边上站两米远你快点倒，千万别溅到我白大褂上。”", tag: "嘴上提醒还让对方倒", riskDelta: -26, feedback: "嘴说小心身体往边躲反而等于纵容对方瞎倒，桶口那点刺鼻味道一下窜了出来把两人逼停。", next: "act2_clue" },
           { id: "wh1_sink", text: "“大桶看着不太对别往里倒了，端那边去开最大水龙头直接顺管冲走不更快！”", tag: "出主意让他倒下水道", riskDelta: -30, feedback: "水池排放实验室废液属于重大违规排污，马上反应过来按规范分装吧！", next: "act2_clue" }
         ]
@@ -1696,12 +1707,12 @@
       },
       helperAct3: {
         timeoutChoiceIndex: 1,
-        lines: [{ speaker: "同组小林", text: "真悬！今天多亏你给我递个瓶子搭把手，要不我就稀里糊涂倒错了。墙角那个标签早就糊成黑团的老旧大桶咱不管了吧？", kind: "other" }],
+        lines: [{ speaker: "同组嘉琪", text: "真悬！今天多亏你给我递个瓶子搭把手，要不我就稀里糊涂倒错了。墙角那个标签早就糊成黑团的老旧大桶咱不管了吧？", kind: "other" }],
         prompt: "新容器收整归位好了，离屋之前针对那个发糊公共旧桶还缺啥动作？",
         choices: [
           { id: "wh3_all", text: "一并放妥在防漏盘登记好，把发糊无名的旧桶拍张照发安全员老师补标后关水电去吃饭", tag: "登记并把旧桶报给老师", riskDelta: 20, isOptimal: true, feedback: "新瓶老实摆上盘，那个公共的糊桶也很快得老师过来补全名条及时处理清运。", next: "helper_perfect" },
-          { id: "wh3_only", text: "“那又不是咱们倒的，八成上届师兄遗留的不管了，走吧吃饭去！”", tag: "留着无名旧桶不管", riskDelta: -6, feedback: "你跟小林今天保稳了，等第二天刚来的师弟面对那只糊桶照样头皮发麻不知能不能倒。", next: "helper_partial" },
-          { id: "wh3_mix", text: "看着桌边还有几个零星水瓶装不满，叫小林顺手挑只最大的桶全并进一只省得占位置", tag: "叫他把零散全倒一起", riskDelta: -30, feedback: "刚分出来的不同性质尾液又全混一块开始在桶底冒泡发热。", next: "helper_failed" }
+          { id: "wh3_only", text: "“那又不是咱们倒的，八成上届师兄遗留的不管了，走吧吃饭去！”", tag: "留着无名旧桶不管", riskDelta: -6, feedback: "你跟嘉琪今天保稳了，等第二天刚来的师弟面对那只糊桶照样头皮发麻不知能不能倒。", next: "helper_partial" },
+          { id: "wh3_mix", text: "看着桌边还有几个零星水瓶装不满，叫嘉琪顺手挑只最大的桶全并进一只省得占位置", tag: "叫他把零散全倒一起", riskDelta: -30, feedback: "刚分出来的不同性质尾液又全混一块开始在桶底冒泡发热。", next: "helper_failed" }
         ]
       },
       helperEndings: {

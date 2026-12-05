@@ -54,6 +54,7 @@
 
   let revealTimer = null;
   let clockInterval = null;
+  let lastRenderedView = "";
 
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -654,6 +655,8 @@
         selectedIntervention: "",
         stage2Feedback: null,
         selectedReportOpts: [],
+        stage3Submitted: false,
+        stage3Summary: null,
         choiceOrders: {},
         decisionTrail: [],
         runLog: [
@@ -999,7 +1002,9 @@
 
     if (run.observerStage === 2) {
       const chosen = run.selectedIntervention;
-      const nodesHtml = s2.nodes.map((node) => {
+      const nodeOrder = getChoiceOrder(run, "obs_s2", s2.nodes.length);
+      const nodesHtml = nodeOrder.map((origIdx) => {
+        const node = s2.nodes[origIdx];
         const picked = chosen === node.id;
         const cls = picked ? (node.isBest ? "is-best" : "is-sub") : "";
         return `
@@ -1035,12 +1040,38 @@
     }
 
     const pickedSet = new Set(run.selectedReportOpts || []);
-    const optsHtml = s3.options.map((opt) => {
+    const submitted = Boolean(run.stage3Submitted);
+    const optOrder = getChoiceOrder(run, "obs_s3", s3.options.length);
+    const optsHtml = optOrder.map((origIdx) => {
+      const opt = s3.options[origIdx];
       const checked = pickedSet.has(opt.id);
+      let stateCls = checked ? "is-checked" : "";
+      let badgeHtml = "";
+      if (submitted) {
+        if (checked && opt.required) {
+          stateCls = "is-opt-correct";
+          badgeHtml = `<span class="ss-obs-opt-badge is-good">选对了</span>`;
+        } else if (checked && !opt.required) {
+          stateCls = "is-opt-wrong";
+          badgeHtml = `<span class="ss-obs-opt-badge is-bad">误选了</span>`;
+        } else if (!checked && opt.required) {
+          stateCls = "is-opt-missed";
+          badgeHtml = `<span class="ss-obs-opt-badge is-warn">漏选了</span>`;
+        } else {
+          stateCls = "is-opt-excluded";
+          badgeHtml = `<span class="ss-obs-opt-badge is-muted">正确排除</span>`;
+        }
+      }
       return `
-        <button type="button" class="ss-obs-opt-card ${checked ? "is-checked" : ""}" data-obs-opt="${escapeHtml(opt.id)}">
+        <button type="button" class="ss-obs-opt-card ${stateCls}" data-obs-opt="${escapeHtml(opt.id)}" ${submitted ? "disabled" : ""}>
           <span class="ss-check-box">${checked ? "✓" : ""}</span>
-          <span>${escapeHtml(opt.text)}</span>
+          <span class="ss-obs-opt-copy">
+            <span class="ss-obs-opt-head">
+              <span>${escapeHtml(opt.text)}</span>
+              ${badgeHtml}
+            </span>
+            ${submitted && opt.feedback ? `<small class="ss-obs-opt-fb">${escapeHtml(opt.feedback)}</small>` : ""}
+          </span>
         </button>
       `;
     }).join("");
@@ -1055,13 +1086,15 @@
               <h3>${escapeHtml(s3.title)}</h3>
               <p>${escapeHtml(s3.instruction)}</p>
             </div>
-            <span class="ss-clue-counter">已选 ${pickedSet.size} / 4</span>
+            <span class="ss-clue-counter">${submitted ? "已核对完成" : `已选 ${pickedSet.size} / 4`}</span>
           </div>
+          ${submitted && run.stage3Summary ? `<div class="ss-feedback-banner tone-${run.stage3Summary.ok ? "safe" : "warn"}">${escapeHtml(run.stage3Summary.text)}</div>` : ""}
           <div class="ss-obs-opt-grid">${optsHtml}</div>
           <div class="ss-clue-footer">
-            <button type="button" class="ss-btn ss-btn-primary ss-btn-lg" id="ssObsFinish" ${pickedSet.size === 4 ? "" : "disabled"}>
-              ${pickedSet.size === 4 ? "提交复盘结果 →" : "请勾选 4 项最核心的信息"}
-            </button>
+            ${submitted
+              ? `<button type="button" class="ss-btn ss-btn-primary ss-btn-lg" id="ssObsToEnding">查看复盘结局 →</button>`
+              : `<button type="button" class="ss-btn ss-btn-primary ss-btn-lg" id="ssObsFinish" ${pickedSet.size === 4 ? "" : "disabled"}>${pickedSet.size === 4 ? "核对所选 4 项 →" : "请勾选 4 项最核心的信息"}</button>`
+            }
           </div>
         </div>
       </div>
@@ -1410,6 +1443,7 @@
 
     root.querySelectorAll("[data-obs-opt]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (run.stage3Submitted) return;
         const optId = btn.dataset.obsOpt;
         const idx = run.selectedReportOpts.indexOf(optId);
         if (idx >= 0) {
@@ -1426,6 +1460,7 @@
     });
 
     root.querySelector("#ssObsFinish")?.addEventListener("click", () => {
+      if (run.stage3Submitted) return;
       const picked = new Set(run.selectedReportOpts || []);
       let correctCount = 0;
       const summaryTexts = [];
@@ -1451,6 +1486,18 @@
         text: `勾选上报组合（选对 ${correctCount}/4 项重点）：${summaryTexts.join("；")}`,
         tag: "第三步提交"
       });
+      run.stage3Submitted = true;
+      run.stage3Summary = {
+        ok: correctCount === 4,
+        text: correctCount === 4
+          ? "4 项核心要素全部选对！下面每张卡片附有详细说明，核对后可查看复盘结局。"
+          : `命中 ${correctCount}/4 项核心信息。下方已标出误选与漏选原因，核对后可查看复盘结局。`
+      };
+      saveCurrentDraft();
+      renderStage();
+    });
+
+    root.querySelector("#ssObsToEnding")?.addEventListener("click", () => {
       const endingKey = run.meter >= 80 ? "observer_excellent" : "observer_good";
       finishRun(endingKey);
     });
@@ -1733,6 +1780,7 @@
 
   function openCurrentRunLogModal() {
     if (!state.run) return;
+    clearTimers();
     state.modalLogCaseId = "__active_run__";
     renderLogModalContent({
       title: state.scriptsById[state.run.caseId]?.title || "当前练习",
@@ -1748,6 +1796,7 @@
   }
 
   function openLogModal(caseId, runIdx = 0) {
+    clearTimers();
     const script = state.scriptsById[caseId];
     const runs = state.store.runLogs[caseId] || [];
     state.modalLogCaseId = caseId;
@@ -1855,10 +1904,18 @@
   });
 
   function render() {
+    const prevView = lastRenderedView;
+    lastRenderedView = state.view;
     if (state.view === "hall") renderHall();
     else if (state.view === "briefing") renderBriefing();
     else if (state.view === "stage") renderStage();
     else if (state.view === "ending") renderEnding();
+    if (prevView && prevView !== state.view && typeof root.scrollIntoView === "function") {
+      const rect = root.getBoundingClientRect();
+      if (rect.top < 0 || rect.top > window.innerHeight * 0.65) {
+        root.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
   }
 
   initData().then(() => {
