@@ -1,10 +1,4 @@
 /* Restored teacher-provided page structure and imagery, with shared student features. */
-/* Keep the original navigation readable over the shared purple header. */
-body.student-center-page .nk-nav > a,
-body.student-center-page .nk-nav > .nk-dropdown > button {
-  color: #fff !important;
-  font-size: 15px !important;
-}
 @media (max-width: 760px) {
   body.student-center-page .center-form-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -51,91 +45,173 @@ body.student-center-page {
 .student-center-page [hidden] {
   display: none !important;
 }
-.student-center-page .nk-header {
-  background: var(--nk-header-purple);
+/* Match the homepage header; keep these rules scoped to the two center pages. */
+.student-center-page .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 500;
   border: 0;
-  box-shadow: 0 4px 20px #3927460c;
+  background: #52305e;
+  box-shadow: 0 3px 12px #35213f18;
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  line-height: normal;
 }
-.student-center-page .nk-header-in {
-  max-width: 1300px;
-  min-height: 90px;
-  padding: 16px 30px;
-  margin: auto;
+.student-center-page .header-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 26px;
+  gap: 18px;
+  width: 100%;
+  max-width: 1560px;
+  min-height: 70px;
+  margin: 0 auto;
+  padding: 9px clamp(22px, 3.5vw, 54px);
 }
-.student-center-page .nk-brand {
+.student-center-page .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
+  gap: 11px;
+  min-width: 205px;
+  color: #fff;
 }
-.student-center-page .nk-brand img {
-  width: 45px;
-  height: 50px;
+.student-center-page .brand-mark {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 58px;
   object-fit: contain;
-  background: white;
-  padding: 5px;
+  padding: 2px;
+  filter: grayscale(1) brightness(0) invert(1);
+  opacity: 0.98;
+}
+.student-center-page .brand strong {
+  display: block;
+  color: #fff;
+  font:
+    700 20px/normal 'Songti SC',
+    SimSun,
+    serif;
+  letter-spacing: 0.09em;
+}
+.student-center-page .brand small {
+  display: block;
+  margin-top: 2px;
+  color: #f0ddec;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: none;
+}
+.student-center-page .site-header .nk-nav {
+  flex: 1;
+  order: 0;
+  width: auto;
+  justify-content: center;
+  gap: 3px !important;
+  margin: 0;
+  overflow: visible !important;
+}
+.student-center-page .site-header .nk-nav a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 60px;
+}
+.student-center-page .site-header .nk-nav > a,
+.student-center-page .site-header .nk-nav .nk-dropdown > button {
+  color: #f6eef6 !important;
+  font-size: 15px !important;
+  padding: 12px 19px !important;
+}
+.student-center-page .site-header .nk-nav > a:hover,
+.student-center-page .site-header .nk-dropdown > button:hover,
+.student-center-page .site-header .nk-dropdown:focus-within > button,
+.student-center-page .site-header .nk-dropdown.nk-active > button {
+  background: #ffffff20 !important;
+  color: #fff !important;
+}
+.student-center-page .site-header .nk-dropdown-menu {
+  position: absolute !important;
+  top: 100% !important;
+  left: 0 !important;
+  right: auto !important;
+  min-width: 165px;
+  padding: 8px;
+  border: 1px solid #e6dce8;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 22px 55px #26142e33;
+}
+.student-center-page .site-header .nk-dropdown:last-child .nk-dropdown-menu {
+  left: auto !important;
+  right: 0 !important;
+}
+.student-center-page .site-header .nk-dropdown:not(.nk-open) .nk-dropdown-menu {
+  display: none !important;
+}
+.student-center-page .site-header .nk-dropdown.nk-open .nk-dropdown-menu {
+  display: grid !important;
+}
+.student-center-page .site-header .nk-dropdown-menu a {
+  color: #4e355b;
+  font-size: 14px;
+  padding: 10px 12px;
   border-radius: 7px;
 }
-.student-center-page .nk-brand strong {
-  color: white;
-  font-size: 22px;
-  letter-spacing: 1px;
+.student-center-page .site-header .nk-dropdown-menu a:hover,
+.student-center-page .site-header .nk-dropdown-menu a.nk-current {
+  background: #f2eaf5 !important;
+  color: #52305e !important;
 }
-.student-center-page .nk-brand small {
-  display: block;
-  color: #e8dcee;
-  font-size: 10px;
-  letter-spacing: 1.1px;
+.student-center-page .site-header .nk-nav a[aria-current='page'] {
+  border-bottom: 2px solid #f7e5ff;
 }
-.student-center-page .nk-nav {
+.student-center-page .student-header-cta {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-left: auto;
-}
-.student-center-page .nk-nav > a,
-.student-center-page .nk-nav > .nk-dropdown > button {
-  color: #f5eef8;
-  font-size: 15px;
-  padding: 10px 14px;
-  border-radius: 7px;
-}
-.student-center-page .nk-nav > .nk-dropdown:last-child > button {
-  background: #ffffff18;
-  color: white;
-}
-.student-center-page .nk-dropdown-menu {
-  min-width: 170px;
-  border-radius: 12px;
-  border: 1px solid var(--nk-line);
-  box-shadow: 0 14px 40px #35223e20;
-  padding: 8px;
-}
-.student-center-page .nk-dropdown-menu a {
-  font-size: 14px;
-  padding: 9px 12px;
-  color: var(--nk-ink);
-  border-radius: 6px;
-}
-.student-center-page .nk-dropdown-menu a:hover {
-  background: #f1ebf5;
-  color: var(--nk-brand);
-}
-.student-center-page .nk-head-action {
-  color: white;
-  font-size: 14px;
-  padding: 9px 15px;
-  border: 1px solid #ffffff66;
-  border-radius: 7px;
+  justify-content: center;
+  gap: 22px;
+  min-height: 36px;
+  padding: 10px 15px;
+  border: 1px solid #ffffff4a;
+  border-radius: 50px;
+  color: #fff;
+  background: #ffffff21;
+  font-size: 12px;
+  font-weight: 700;
   white-space: nowrap;
+}
+.student-center-page .student-header-cta:hover {
+  background: #ffffff32;
+}
+@media (max-width: 1100px) {
+  .student-center-page .header-inner {
+    flex-wrap: wrap;
+  }
+  .student-center-page .site-header .nk-nav {
+    order: 3;
+    width: 100%;
+    flex-basis: 100%;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+  }
+  .student-center-page .site-header .nk-nav > a,
+  .student-center-page .site-header .nk-nav .nk-dropdown > button {
+    padding: 9px 12px !important;
+  }
 }
 .center-nav-toggle,
 .student-mobile-nav {
   display: none;
+}
+@media (max-width: 900px) {
+  .student-center-page .header-inner {
+    flex-direction: column;
+  }
+}
+@media (max-width: 420px) {
+  .student-center-page .site-header .nk-dropdown .nk-dropdown-menu {
+    left: auto !important;
+    right: 0 !important;
+  }
 }
 .student-center-page .nk-skip-link {
   position: fixed;
@@ -1186,20 +1262,6 @@ body.student-center-page {
   color: var(--nk-brand);
 }
 @media (min-width: 761px) and (max-width: 1050px) {
-  .student-center-page .nk-header-in {
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 16px 25px;
-  }
-  .student-center-page .nk-nav {
-    order: 3;
-    width: 100%;
-    justify-content: center;
-    margin: 0;
-  }
-  .student-center-page .nk-head-action {
-    margin-left: auto;
-  }
   .restored-hero .varied-copy {
     padding: 26px;
   }
@@ -1235,73 +1297,17 @@ body.student-center-page {
     font-size: 16px;
     padding-bottom: 74px;
   }
-  .student-center-page .nk-header-in {
-    min-height: 74px;
-    padding: 12px 18px;
-    gap: 12px;
-    flex-wrap: wrap;
+  .student-center-page .brand-mark {
+    flex-basis: 50px;
   }
-  .student-center-page .nk-brand img {
-    width: 34px;
-    height: 40px;
+  .student-center-page .site-header .nk-nav a {
+    min-height: 40px;
   }
-  .student-center-page .nk-brand strong {
-    font-size: 17px;
-    letter-spacing: 0.5px;
+  .student-center-page .site-header .nk-nav {
+    padding-bottom: 2px;
   }
-  .student-center-page .nk-brand small {
-    font-size: 8px;
-    letter-spacing: 0.7px;
-  }
-  .student-center-page .nk-head-action {
-    display: none;
-  }
-  .center-nav-toggle {
+  .student-center-page .student-header-cta {
     margin-left: auto;
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    background: #ffffff14;
-    border: 1px solid #ffffff33;
-    border-radius: 8px;
-    color: white;
-  }
-  .student-center-page .nk-nav {
-    display: none !important;
-    width: 100%;
-    order: 3;
-    flex-direction: column;
-    padding: 10px 0 2px;
-    margin: 0;
-    overflow: visible !important;
-    align-items: stretch;
-    gap: 4px;
-  }
-  .student-center-page.center-nav-open .nk-nav {
-    display: flex !important;
-  }
-  .student-center-page .nk-nav > .nk-dropdown > button,
-  .student-center-page .nk-nav > a {
-    display: flex;
-    justify-content: space-between;
-    width: 100%;
-    font-size: 15px;
-    padding: 12px;
-  }
-  .student-center-page .nk-dropdown-menu {
-    position: static !important;
-    width: 100%;
-    min-width: 0;
-    margin: 3px 0 5px;
-    box-shadow: none;
-    background: #ffffffed;
-  }
-  .student-center-page .nk-dropdown:not(.nk-open) .nk-dropdown-menu {
-    display: none !important;
-  }
-  .student-center-page .nk-dropdown.nk-open .nk-dropdown-menu {
-    display: block !important;
   }
   .original-center {
     padding: 0 16px 30px;
