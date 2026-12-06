@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2026-12-06
+
+- 优化三角色情景训练页面移动端适配（`assets/css/scenario-studio.css`、`assets/js/scenario-engine.js`）：同步 `document.body.dataset.scenarioView` 状态，在手机竖屏（`≤760px`）进入简报/演练/结局视图时自动隐藏顶部大头图并压缩大厅头图；新增 `≤680px` 与 `≤480px` 专属断点，支持筛选条单行横滑、防 iOS 聚焦放大的 `16px` 搜索框、紧凑 3 列角色入口与观察者三步条、贴底记录弹窗及 `safe-area-inset-bottom` 安全区适配，并优化触控响应（`touch-action: manipulation`、`@media (hover: none)`）。
+
 ## 2026-12-05
 
 - 完善观察者复盘体验：观察者第 2、3 关选项接入确定性乱序（`obs_s2`、`obs_s3`），第 3 关提交后展示逐项核对反馈（明确标注选对、误选、漏选、排除状态与解析要点），确认后进入结局。

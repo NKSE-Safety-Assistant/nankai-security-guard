@@ -1906,6 +1906,9 @@
   function render() {
     const prevView = lastRenderedView;
     lastRenderedView = state.view;
+    if (document.body) {
+      document.body.dataset.scenarioView = state.view;
+    }
     if (state.view === "hall") renderHall();
     else if (state.view === "briefing") renderBriefing();
     else if (state.view === "stage") renderStage();

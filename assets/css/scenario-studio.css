@@ -2446,6 +2446,36 @@
   box-shadow: 0 12px 30px rgba(20, 10, 28, 0.3);
 }
 
+/* ---------- 触控体验优化 ---------- */
+.scenario-studio .ss-btn,
+.ss-modal-backdrop .ss-btn,
+.ss-filter-pill,
+.ss-role-quick-btn,
+.ss-role-card,
+.ss-choice-btn,
+.ss-hud-btn,
+.ss-obs-log-card,
+.ss-obs-node-card,
+.ss-obs-opt-card,
+.ss-switch-role-btn {
+  touch-action: manipulation;
+}
+
+.ss-dialogue-box,
+.ss-log-tabs,
+.ss-log-body {
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (hover: none) {
+  .ss-case-card:hover,
+  .ss-choice-btn:hover,
+  .scenario-studio .ss-btn-primary:hover:not(:disabled),
+  .ss-modal-backdrop .ss-btn-primary:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
 /* ---------- 响应式断点 ---------- */
 @media (max-width: 1040px) {
   .ss-case-grid {
@@ -2471,6 +2501,17 @@
 }
 
 @media (max-width: 760px) {
+  body.layout-scenarios .varied-hero {
+    min-height: 168px !important;
+    padding: 18px 16px !important;
+  }
+
+  body.layout-scenarios[data-scenario-view="briefing"] .varied-hero,
+  body.layout-scenarios[data-scenario-view="stage"] .varied-hero,
+  body.layout-scenarios[data-scenario-view="ending"] .varied-hero {
+    display: none !important;
+  }
+
   .ss-hud-case-title {
     max-width: 100%;
     white-space: normal;
@@ -2480,31 +2521,289 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .ss-type-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    width: 100%;
+    padding-bottom: 2px;
+  }
+
+  .ss-type-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ss-filter-pill {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .ss-filter-right {
+    width: 100%;
+    gap: 10px;
+  }
+
   .ss-search-input {
     width: 100%;
     min-width: 0;
+    font-size: 16px;
+    min-height: 40px;
   }
 }
 
 @media (max-width: 680px) {
+  .scenario-studio {
+    padding: 0 12px;
+    margin-bottom: 36px;
+  }
+
+  .ss-stats-bar {
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .ss-stats-copy {
+    flex: 1 1 100%;
+  }
+
+  .ss-stats-copy h2 {
+    font-size: 19px;
+  }
+
+  .ss-stat-pill {
+    min-width: 0;
+    padding: 10px 12px;
+  }
+
+  .ss-stat-pill strong {
+    font-size: 18px;
+  }
+
+  .ss-filter-toolbar {
+    padding: 12px;
+    gap: 10px;
+  }
+
   .ss-case-grid,
   .ss-clue-grid,
   .ss-fact-meta {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .ss-case-cover {
+    min-height: 164px;
+    padding: 12px 14px;
+  }
+
+  .ss-case-body {
+    padding: 14px 15px 16px;
+  }
+
   .ss-case-roles,
   .ss-switch-role-grid,
   .ss-obs-stepper {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .ss-role-quick-btn {
+    min-height: 44px;
+    padding: 7px 4px;
+    font-size: 12px;
+  }
+
+  .ss-briefing-cover {
+    min-height: 170px;
+    padding: 18px 16px;
+  }
+
+  .ss-briefing-cover-copy h2 {
+    font-size: 20px;
+  }
+
+  .ss-briefing-facts,
+  .ss-briefing-roles {
+    padding: 16px;
+  }
+
+  .ss-role-card {
+    padding: 14px;
+  }
+
+  .ss-role-card-head {
+    flex-wrap: wrap;
   }
 
   .ss-stage {
-    padding: 14px;
+    padding: 12px;
+    gap: 12px;
     border-radius: 16px;
   }
 
+  .ss-hud-bar {
+    padding: 11px 12px;
+    gap: 10px;
+  }
+
+  .ss-hud-left {
+    flex: 1 1 100%;
+    gap: 6px 8px;
+  }
+
+  .ss-meter-card {
+    min-width: 0;
+    width: 100%;
+    padding: 6px 10px;
+  }
+
+  .ss-hud-controls {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .ss-clock {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+
+  .ss-hud-btn {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 7px 8px;
+    min-height: 36px;
+    white-space: nowrap;
+  }
+
+  .ss-dialogue-box {
+    max-height: 52vh;
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .ss-bubble {
+    max-width: 94%;
+    padding: 10px 12px;
+  }
+
+  .ss-bubble-text {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .ss-decision-box,
+  .ss-clue-panel,
+  .ss-obs-panel {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .ss-choice-btn {
+    padding: 12px 13px;
+    gap: 10px;
+    min-height: 48px;
+  }
+
+  .ss-obs-step {
+    padding: 7px 4px;
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+
+  .ss-intel-visual {
+    min-height: 132px;
+    padding: 14px;
+  }
+
+  .ss-intel-card {
+    padding: 14px;
+  }
+
+  .ss-pause-overlay {
+    border-radius: 16px;
+    padding: 14px;
+  }
+
+  .ss-pause-card {
+    padding: 20px 16px;
+  }
+
   .ss-ending {
-    padding: 18px;
+    padding: 16px 14px;
+    border-radius: 16px;
+  }
+
+  .ss-ending-main h2 {
+    font-size: 21px;
+  }
+
+  .ss-review-card,
+  .ss-trail-box,
+  .ss-ending-gallery,
+  .ss-ending-role-switch {
+    padding: 14px;
+  }
+
+  .ss-modal-backdrop {
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+    align-items: flex-end;
+  }
+
+  .ss-modal-card {
+    max-height: 88vh;
+    max-height: 88dvh;
+    border-radius: 18px;
+  }
+
+  .ss-modal-head,
+  .ss-log-tabs,
+  .ss-log-meta,
+  .ss-log-body,
+  .ss-modal-foot {
+    padding: 12px 14px;
+  }
+
+  .ss-modal-close {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+  }
+
+  .ss-toast {
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 24px);
+    text-align: center;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 480px) {
+  .scenario-studio {
+    padding: 0 10px;
+  }
+
+  .ss-briefing-cta {
+    flex-direction: column;
+  }
+
+  .ss-briefing-cta .ss-btn {
+    width: 100%;
+    flex: 0 0 auto;
+    min-height: 46px;
+  }
+
+  .ss-clue-footer .ss-btn,
+  .ss-obs-panel .ss-btn-lg {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .ss-ending-buttons {
+    flex-direction: column;
+  }
+
+  .ss-ending-buttons .ss-btn {
+    width: 100%;
+    min-height: 44px;
   }
 }
