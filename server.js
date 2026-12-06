@@ -3,10 +3,13 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const zlib = require("zlib");
-const ExcelJS = require("exceljs");
+const { readStudentRows, studentTemplate } = require("./lib/student-xlsx");
 
 require("./lib/env").loadProjectEnv();
+// 正式认证版：不允许免登录或开发身份。
+
 const dbAdapter = require("./db-adapter");
+const campusContent = require("./lib/campus-content");
 const studentCenter = require("./student-center")({ dbAdapter, requireApiRole, readRequestBody, sendJson, eligibleQuizTasks });
 
 const port = Number(process.env.PORT || 8021);
@@ -30,7 +33,7 @@ const publicFiles = new Set([
   "/styles.css", "/preview-unify.css", "/help-center.css", "/staff-login.css", "/admin-tasks.css",
   "/case-workspace.css", "/deck-admin.css", "/deck-cases.css", "/deck-shell.css", "/deck-tokens.css",
   "/staff-readable.css", "/staff-workspace.css",
-  "/data/safety-cases.json", "/data/quiz-questions.json", "/data/demo-learning-tasks.json", "/data/student-topics.json"
+  "/data/safety-cases.json", "/data/quiz-questions.json", "/data/demo-learning-tasks.json", "/data/student-topics.json", "/data/campus-safety-content.json"
 ]);
 // Old bookmarked asset URLs redirect to the single maintained copy in assets/.
 const legacyAssets = Object.fromEntries([
@@ -46,10 +49,6 @@ const notificationDedupes = new Map();
 
 function publicBaseUrl() {
   return (process.env.PUBLIC_BASE_URL || ("http://localhost:" + port)).replace(/\/$/, "");
-}
-
-function feishuAuthRequired() {
-  return String(process.env.FEISHU_AUTH_REQUIRED || "true").toLowerCase() !== "false";
 }
 
 function feishuAuthConfig() {
@@ -97,33 +96,24 @@ function makeSessionCookie(user) {
   return payload + "." + signPayload(payload);
 }
 
-function readSession(request) {
-  const token = parseCookies(request).nsg_session;
-  if (!token && !feishuAuthRequired()) {
-    return {
-      feishuUserId: "local-preview-student",
-      name: "本地预览学生",
-      role: "student",
-      roles: ["student"],
-      authType: "feishu"
-    };
-  }
+function decodeSession(token) {
   if (!token || !token.includes(".")) return null;
   const parts = token.split(".");
   const payload = parts[0];
-  const signature = parts[1];
   const expected = Buffer.from(signPayload(payload));
-  const actual = Buffer.from(signature);
-  if (parts.length !== 2 || expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
-    return null;
-  }
+  const actual = Buffer.from(parts[1] || "");
+  if (parts.length !== 2 || expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) return null;
   try {
     const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    if (!session.exp || session.exp < Date.now()) return null;
-    return session;
-  } catch {
-    return null;
-  }
+    return session.exp && session.exp >= Date.now() ? session : null;
+  } catch { return null; }
+}
+function readSession(request) {
+  const session = decodeSession(parseCookies(request).nsg_session);
+  if (!session) return null;
+  if (!["feishu", "password"].includes(session.authType)) return null;
+  if (session.authType === "feishu" && /^(dev-student-|dev-staff-|local-preview-)/.test(session.feishuUserId || "")) return null;
+  return session;
 }
 
 function sessionRoles(session) {
@@ -1270,6 +1260,7 @@ function ensureDatabase() {
   if (dbAdapter.mysqlEnabled()) {
     dbAdapter.ensureMysqlSeed(seed);
     dbAdapter.ensureMysqlQuizQuestions(readQuizBank());
+    campusContent.initialize(dbAdapter);
     return;
   }
   if (!fs.existsSync(dbPath)) writeJson(dbPath, seed);
@@ -1471,13 +1462,7 @@ function studentProfilesFromRows(rows) {
 function studentProfilesFromCsv(buffer) { return studentProfilesFromRows(parseCsvRows(buffer.toString("utf8"))); }
 
 async function studentProfilesFromExcel(buffer) {
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(buffer);
-  const sheet = workbook.worksheets[0];
-  if (!sheet) throw new Error("Excel 文件中没有工作表");
-  const rows = [];
-  sheet.eachRow({ includeEmpty: false }, (row) => rows.push(row.values.slice(1).map((value) => String(value?.text || value || "").trim())));
-  return studentProfilesFromRows(rows);
+  return studentProfilesFromRows(readStudentRows(buffer));
 }
 
 function eligibleQuizTasks(session, profile) {
@@ -1508,6 +1493,18 @@ function eligibleQuizTasks(session, profile) {
 }
 
 async function handleApi(request, response, url) {
+  if (url.pathname === "/api/campus-content" && request.method === "GET") {
+    const data = campusContent.read(dbAdapter);
+    const kind = url.searchParams.get("kind");
+    if (kind && !["news", "activity"].includes(kind)) {
+      sendJson(response, 400, { error: "无效的资讯类型" });
+      return true;
+    }
+    if (kind) data.items = data.items.filter(item => item.kind === kind);
+    response.setHeader("Cache-Control", "no-store");
+    sendJson(response, 200, data);
+    return true;
+  }
   if (await studentCenter.handle(request, response, url)) return true;
   if (url.pathname === "/api/health" && request.method === "GET") {
     sendJson(response, 200, {
@@ -1516,7 +1513,9 @@ async function handleApi(request, response, url) {
       databaseMode: dbAdapter.mysqlEnabled() ? "mysql" : "json",
       authenticationRequired: true,
       studentAuthenticationRequired: true,
-      studentLoginConfigured: Boolean(feishuAuthConfig().appId && feishuAuthConfig().appSecret)
+      studentLoginConfigured: Boolean(feishuAuthConfig().appId && feishuAuthConfig().appSecret),
+      feishuAuthRequired: true,
+      directStaffAccess: false
     });
     return true;
   }
@@ -1729,17 +1728,7 @@ async function handleApi(request, response, url) {
 
   if (url.pathname === "/api/admin/students/template" && request.method === "GET") {
     if (!requireApiRole(request, response, "admin")) return true;
-    const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet("学生信息");
-    sheet.columns = [{ header: "培养层次", key: "studyStage", width: 14 }, { header: "年级", key: "grade", width: 12 }, { header: "学院", key: "college", width: 22 }, { header: "专业", key: "major", width: 24 }, { header: "学号", key: "studentNumber", width: 18 }, { header: "姓名", key: "name", width: 14 }, { header: "飞书号", key: "feishuUserId", width: 28 }];
-    sheet.addRow({ studyStage: "本科生", grade: "2026", college: "计算机学院", major: "计算机科学与技术", studentNumber: "26100001", name: "张三", feishuUserId: "ou_xxxxxxxxxxxxxxxx" });
-    sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } }; sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF7A0B6E" } }; sheet.views = [{ state: "frozen", ySplit: 1 }]; sheet.autoFilter = "A1:G1";
-    for (let row = 2; row <= 1000; row++) {
-      sheet.getCell(`A${row}`).dataValidation = { type: "list", allowBlank: false, formulae: ['"本科生,研究生"'], showErrorMessage: true, errorTitle: "必填项", error: "请选择本科生或研究生" };
-      sheet.getCell(`B${row}`).dataValidation = { type: "whole", operator: "between", allowBlank: false, formulae: [2000, 2100], showErrorMessage: true, errorTitle: "年级格式不正确", error: "请输入四位年级，例如 2026" };
-      for (const column of ["C", "D", "E", "F", "G"]) sheet.getCell(`${column}${row}`).dataValidation = { type: "custom", allowBlank: false, formulae: [`LEN(TRIM(${column}${row}))>0`], showErrorMessage: true, errorTitle: "必填项", error: "该单元格不能为空" };
-    }
-    const guide = workbook.addWorksheet("填写说明"); guide.columns = [{ width: 18 }, { width: 72 }]; guide.addRows([["填写要求", "说明"], ["必填字段", "培养层次、年级、学院、专业、学号、姓名和飞书号全部必填。"], ["培养层次", "只能填写“本科生”或“研究生”。"], ["年级", "填写四位年份，例如 2026，不要填写“2026级”。"], ["飞书号", "填写学生实际的飞书用户 ID，通常以 ou_ 开头，用于关联登录身份和答题记录。"], ["上传规则", "任意一行信息不全或格式错误，整份文件都不会导入。"]]); guide.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } }; guide.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF7A0B6E" } };
-    const content = await workbook.xlsx.writeBuffer();
+    const content = studentTemplate();
     response.writeHead(200, { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": "attachment; filename*=UTF-8''" + encodeURIComponent("学生信息导入模板.xlsx") });
     response.end(Buffer.from(content)); return true;
   }
@@ -2381,6 +2370,7 @@ if (require.main === module) {
   server.listen(port, host, () => {
     console.log(`南开安全卫士已启动：http://localhost:${port}`);
     console.log(`后端案例库接口：http://localhost:${port}/api/cases`);
+    console.log("飞书身份认证已启用；工作人员保留已授权账号密码登录。");
     console.log(`下一次自动采集：${chinaDateTimeLabel(nextScheduledRun)}`);
     console.log(`下一次待办提醒：${chinaDateTimeLabel(nextTodoReminderRun)}`);
   });

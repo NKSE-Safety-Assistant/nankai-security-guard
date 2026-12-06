@@ -15,7 +15,7 @@
     "db:init": "node scripts/mysql-init.js",
     "db:export-public": "node scripts/export-github-database.js",
     "build:assistant-knowledge": "node scripts/build-assistant-knowledge.js",
-    "test": "node --test tests/env.test.js && node scripts/check-learning-tasks.js && node scripts/check-quiz-types.js && node scripts/check-predeploy.js && node scripts/check-student-ui.js && node scripts/check-project.js",
+    "test": "node --test tests/env.test.js tests/campus-content.test.js tests/student-xlsx.test.js && node scripts/check-learning-tasks.js && node scripts/check-quiz-types.js && node scripts/check-predeploy.js && node scripts/check-student-ui.js && node scripts/check-project.js",
     "test:integration": "node scripts/check-student-center.js",
     "check:release": "node scripts/check-release.js",
     "format": "prettier --write lib tests student-center.js assets/js/student-center.js assets/css/student-center.css profile.html notifications.html scripts/setup-env.js scripts/mysql-init.js scripts/check-project.js scripts/check-release.js scripts/check-student-center.js scripts/export-github-database.js package.json .prettierrc.json .github/workflows/checks.yml",

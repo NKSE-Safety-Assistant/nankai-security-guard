@@ -1,4 +1,4 @@
-﻿const fs = require('fs');
+const fs = require('fs');
 const path = require('path');
 const dbAdapter = require('../db-adapter');
 
@@ -39,6 +39,7 @@ if (tables === 0) {
   console.log('数据库已有表，跳过公开种子的重建表操作。');
 }
 dbAdapter.ensureMysqlSeed(database);
+require('../lib/campus-content').initialize(dbAdapter);
 require('../student-center')({ dbAdapter }).initialize();
 const mysqlDatabase = dbAdapter.readMysqlDatabase(database);
 console.log(`MySQL 初始化完成：${dbAdapter.mysqlConfig().database}`);

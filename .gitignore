@@ -27,6 +27,10 @@ __pycache__/
 # Local database snapshots and account stores contain operational data.
 database/*.sql
 !database/nankai_security_guard_public_seed.sql
+!database/campus_safety_content_seed.sql
 data/admin-accounts.json
 data/quiz-backups/
 data/quiz-uploads/
+# Temporary guest student records (never commit personal learning data).
+data/guest-student-*.json
+data/local-preview-student.json

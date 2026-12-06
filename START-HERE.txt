@@ -1,0 +1,15 @@
+南开安全卫士 — GitHub 完整合并版（正式飞书认证）
+
+1. 解压至新文件夹。沿用原有 .env 和 MySQL 数据库，勿覆盖原数据。旧版 FEISHU_AUTH_REQUIRED=false 不再生效。
+2. 若没有 .env，在项目目录执行 npm run setup，生成随机密钥和初始管理员密码。
+3. 编辑 .env，填写 DB_MODE=mysql、MYSQL_*、FEISHU_APP_ID、FEISHU_APP_SECRET、FEISHU_TENANT_KEY、PUBLIC_BASE_URL、FEISHU_REDIRECT_URI，并确认 SESSION_SECRET 为独立随机密钥。飞书开放平台登记完全一致的回调地址；正式部署使用 HTTPS。
+4. 首次部署执行 npm run db:init。已有数据库不会重建表；保留原学生、工作人员及学习记录。
+5. 执行 npm start 或双击 start-website.bat（Node.js 18+，不需要 npm install）。访问 http://localhost:8021/，学生须飞书授权后进入。工作人员进入 /admin-login.html，可使用授权飞书账号或原有后台账号密码。
+6. /api/health 应显示 feishuAuthRequired=true、directStaffAccess=false、databaseMode=mysql。未配置飞书凭证时，学生登录会提示未配置，不会自动绕过认证。
+7. 旧开发临时身份不会自动关联正式飞书账号；使用正式数据库或备份后按需清理测试数据。真实飞书授权及 MySQL 联调需在实际配置环境中验收。
+
+2026-12-06 校园安全资讯与活动更新：
+- 独立新版页头及两张 AI 主题示意图；治安、政保、交通、消防四领域支持点击筛选。
+- 106条官方来源记录（资讯59条、活动47条），从数据库实时统计。历史通知和活动不能视为当前有效安排。
+- 分类口径：反诈和一般校园综合安全归治安，国家安全、保密及网络安全管理归政保，通行与车辆归交通，防火及火灾疏散归消防；跨领域记录按主主题归一类。
+- JSON 与 MySQL 种子同步；启动 MySQL 模式会补充新数据并更新既有种子分类，不清空现有表。真实官方链接保留于每条记录中。当前未完成每种200条的采集目标。

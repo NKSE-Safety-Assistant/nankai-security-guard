@@ -14,7 +14,6 @@
 ## 日常命令
 
 ```sh
-npm ci
 npm test
 npm run format:check
 npm run check:release
@@ -56,3 +55,5 @@ GitHub Actions 会运行 Node.js 22/24 的离线检查，以及独立 MySQL 8.0 
 - `data/safety-case-db.json`：仅含公开案例、来源与采集状态的备用种子。
 - `docs` 中早期交接文档是历史记录，不代表当前部署配置。
 - 本机 `.local` 目录中的数据库、凭据和预览进程不参与代码发布。
+
+本版启动和项目测试无需安装 npm 包；格式化命令单独按需获取 Prettier，需网络。

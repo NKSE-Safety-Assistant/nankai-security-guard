@@ -6,7 +6,7 @@
 - MySQL 8.0+，同时安装 `mysql` 命令行客户端。本项目通过客户端执行 SQL，无需安装 Node.js MySQL 驱动。
 - 服务器对外使用 HTTPS 域名；本地默认为 http://localhost:8021。
 
-运行 `npm ci` 安装开发检查工具，运行时只使用 Node.js 内置模块。
+运行时无需 `npm install` 或 `npm ci`。XLSX 解析所需 XML 库已随项目附带；仅开发用的 Prettier 格式化命令按需联网下载。
 
 ## 2. 生成配置
 
@@ -45,7 +45,9 @@ npm run db:init
 
 新增结构包括 `student_profiles.center_revision`、`student_center_notifications`。原有 `student_notifications` 保留用于管理员任务提醒；旧版个人中心消息会保留已读状态迁移到新表。现有学生资料和学习记录保留。
 
-## 4. 配置飞书
+## 4. 配置飞书（必需）
+
+当前版本始终启用飞书身份认证，旧版 `FEISHU_AUTH_REQUIRED=false` 不再生效。配置真实应用凭证、组织标识、回调地址及随机 SESSION_SECRET 后重启。工作人员保留原有授权账号密码登录。
 
 在飞书组织中创建企业自建应用，把目标学生与工作人员加入可用范围，在安全设置中登记与 `FEISHU_REDIRECT_URI` 完全相同的回调地址。
 

@@ -1,6 +1,6 @@
 # 南开安全卫士
 
-校园安全学习与服务项目，使用原生 HTML / CSS / JavaScript、Node.js 和 MySQL。学生通过飞书登录，工作人员通过账号密码或飞书进入对应工作台。
+校园安全学习与服务项目，使用原生 HTML / CSS / JavaScript、Node.js 和 MySQL。当前合并版已恢复正式飞书认证，禁止开发免登录。
 
 ## 功能
 
@@ -10,17 +10,19 @@
 - 错题本：保留原有页面和入口，由对应模块维护，本次不扩展错题功能。
 - 工作人员后台：案例编辑、审核发布、题库维护、任务和角色管理。
 - 校园求助、飞书隐患上报入口、公开政策知识同步。
+- 校园安全资讯与活动：106 条种子记录，治安、政保、交通、消防四领域筛选。
 
 ## 快速开始
 
 运行环境：Node.js 18+（开发与检查使用 Node.js 22/24）、MySQL 8.0+，并安装 MySQL 命令行客户端。
 
+本版不需要下载安装任何 npm 运行依赖。若已有 `.env`，直接执行 `npm start`（或双击 `start-website.bat`）。首次完整部署才需要：
+
 ```sh
-npm ci
 npm run setup
 ```
 
-编辑新生成的 `.env`，填写 MySQL 连接和飞书应用配置，然后运行：
+编辑新生成的 `.env`，填写 MySQL 连接配置及飞书应用凭证、组织和回调地址，然后运行：
 
 ```sh
 npm run db:init
@@ -40,9 +42,11 @@ npm start
 | 一键求助 | http://localhost:8021/help.html |
 | 服务状态 | http://localhost:8021/api/health |
 
-学生页面需要飞书授权；JSON 模式同样保留身份校验，且不支持完整个人中心功能。GitHub Pages 只运行静态页面，不能提供登录、数据库、个人档案和站内消息功能。完整部署见 [DEPLOY.md](DEPLOY.md)。
+学生须经飞书 OAuth 授权，工作人员可使用已有后台账号密码或已绑定角色的飞书账号登录。旧版 FEISHU_AUTH_REQUIRED=false 不再生效，开发身份会话被拒绝。JSON 模式仅支持有限业务，完整名单、任务与统计需要 MySQL。GitHub Pages 只运行静态页面，不能提供登录、数据库、个人档案和站内消息功能。完整部署见 [DEPLOY.md](DEPLOY.md)。
 
 ## 开发与检查
+
+`npm test` 和 `npm run check:release` 可离线执行；代码格式化需安装开发依赖 Prettier。Excel 学生名单导入使用本地解析器，支持普通 XLSX 第一张工作表的纯文本、数字与共享字符串；请将公式粘贴为值后导入。
 
 ```sh
 npm test
@@ -83,7 +87,7 @@ npm run test:integration
 
 ## 上传与源码包
 
-`.env`、`.local/`、日志、数据库运行文件、后台账号存储和本机启动脚本不进入仓库。只发布 `database/nankai_security_guard_public_seed.sql`；内部全量备份应保留在本机。
+`.env`、`.local/`、日志、数据库运行文件、后台账号存储和本机启动脚本不进入仓库。只发布公开 SQL 种子 `database/nankai_security_guard_public_seed.sql` 和 `database/campus_safety_content_seed.sql`；内部全量备份应保留在本机。
 
 ```sh
 npm run check:release
