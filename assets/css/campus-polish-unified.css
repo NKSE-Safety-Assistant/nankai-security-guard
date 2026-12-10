@@ -1,0 +1,505 @@
+/* Minimal surgical polish layer: preserve original desktop layout; unify H1/H2 serif fonts and fix mobile/UI bugs. */
+:root {
+  --nk-font-sans: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --nk-font-serif: 'Songti SC', SimSun, serif;
+  --nk-purple: #52305e;
+  --nk-purple-soft: #f2eaf5;
+  --nk-line: #e7dfeb;
+}
+
+/* Preserve hidden attributes */
+body.nk-editorial-home [hidden],
+body.nk-editorial-page [hidden],
+body.nk-editorial-home [data-feature-hidden],
+body.nk-editorial-page [data-feature-hidden] {
+  display: none !important;
+}
+
+/* Global box-sizing and overflow containment across ALL student pages (prevents 100%+padding overflow on news/activity/assistant/exam/map) */
+html,
+body.nk-editorial-home,
+body.nk-editorial-page {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+body.nk-editorial-home,
+body.nk-editorial-home *,
+body.nk-editorial-home *::before,
+body.nk-editorial-home *::after,
+body.nk-editorial-page,
+body.nk-editorial-page *,
+body.nk-editorial-page *::before,
+body.nk-editorial-page *::after {
+  box-sizing: border-box;
+}
+
+body.nk-editorial-home .student-header-cta,
+body.nk-editorial-page .student-header-cta,
+body.nk-editorial-page .nk-head-action {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+/* Font consistency: unify H1/H2/brand headings to Songti serif; keep body/H3/UI in sans-serif */
+body.nk-editorial-home,
+body.nk-editorial-page,
+body.student-center-page,
+body.nk-editorial-home :is(h3, h4),
+body.nk-editorial-page :is(h3, h4),
+body.student-center-page :is(h3, h4) {
+  font-family: var(--nk-font-sans) !important;
+}
+
+body.nk-editorial-home :is(h1, h2, .brand strong, .nk-brand strong),
+body.nk-editorial-page :is(h1, h2, .nk-section, .brand strong, .nk-brand strong),
+body.student-center-page :is(h1, h2, .brand strong, .nk-brand strong) {
+  font-family: var(--nk-font-serif) !important;
+}
+
+body.nk-editorial-home :is(h1, h2),
+body.nk-editorial-page :is(h1, h2) {
+  text-wrap: balance;
+}
+
+body.nk-editorial-home main :is(h1, h2, h3, p, li),
+body.nk-editorial-page main :is(h1, h2, h3, p, li) {
+  overflow-wrap: break-word;
+}
+
+/* Targeted desktop header bug fixes (help_new.html & profile/notifications.html) */
+body.student-help-redesign .brand img.brand-mark {
+  width: 44px !important;
+  height: 44px !important;
+  flex: 0 0 44px !important;
+  object-fit: contain !important;
+  filter: grayscale(1) brightness(0) invert(1) !important;
+  opacity: 0.98 !important;
+}
+
+body.student-help-redesign .student-header-cta {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  background: rgba(255, 255, 255, 0.13) !important;
+  color: #fff !important;
+  border: 1px solid #ffffff4a !important;
+  border-radius: 50px !important;
+  padding: 10px 15px !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+}
+
+body.student-help-redesign .student-header-cta:hover {
+  background: #ffffff32 !important;
+}
+
+body.student-center-page .brand-mark {
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  height: 44px !important;
+  padding: 0 !important;
+}
+
+body.student-center-page .site-header .nk-nav a {
+  min-height: 0 !important;
+}
+
+body.student-center-page .student-header-cta {
+  gap: 6px !important;
+}
+
+/* Remove mobile bottom bar completely */
+.student-mobile-nav {
+  display: none !important;
+}
+
+body.student-center-page {
+  padding-bottom: 0 !important;
+}
+
+/* PDF #2: Reports highlight card CTA contrast */
+body.layout-reports .premium-report-highlight .nk-btn {
+  background: #fff !important;
+  color: var(--nk-purple) !important;
+  border-color: #fff !important;
+  font-weight: 700 !important;
+}
+
+body.layout-reports .premium-report-highlight .nk-btn:hover {
+  background: #f3eaf6 !important;
+}
+
+/* PDF #3: News & activity note official links on dedicated new line */
+.nk-note-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 8px;
+}
+
+.nk-note-links a {
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--nk-purple);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* PDF #4: Quiz card & meta responsive polish without shrinking desktop layout */
+body[data-page="quiz"] .tab-panel {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  min-height: 0 !important;
+}
+
+body.nk-editorial-page .quiz-meta {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px 12px !important;
+  padding-bottom: 12px !important;
+  border-bottom: 1px solid var(--nk-line) !important;
+}
+
+body.nk-editorial-page #quizProgress {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+body.nk-editorial-page #quizScore {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  padding: 3px 10px !important;
+  border-radius: 999px !important;
+  background: var(--nk-purple-soft) !important;
+  color: var(--nk-purple) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+
+body.nk-editorial-page .quiz-option {
+  display: grid !important;
+  grid-template-columns: 28px minmax(0, 1fr) !important;
+  align-items: start !important;
+  gap: 10px !important;
+}
+
+body.nk-editorial-page .quiz-option.selected {
+  border-color: var(--nk-purple) !important;
+  background: #f6eff9 !important;
+  box-shadow: inset 0 0 0 1px var(--nk-purple) !important;
+}
+
+body.nk-editorial-page .quiz-option.selected span {
+  background: var(--nk-purple) !important;
+  color: #fff !important;
+}
+
+/* Tablet & Mobile header/layout unification (PDF #1, #3, #4, #5) */
+@media (max-width: 1100px) {
+  body.nk-editorial-home .site-header .header-inner,
+  body.nk-editorial-page .site-header .header-inner,
+  body.nk-editorial-page .nk-header .nk-header-in,
+  body.student-center-page .site-header .header-inner {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 8px 12px !important;
+  }
+
+  body.nk-editorial-home .site-header .nk-nav,
+  body.nk-editorial-page .site-header .nk-nav,
+  body.nk-editorial-page .nk-header .nk-nav,
+  body.student-center-page .site-header .nk-nav {
+    order: 3 !important;
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    justify-content: center !important;
+    overflow: visible !important;
+  }
+}
+
+@media (max-width: 760px) {
+  body.nk-editorial-home .site-header,
+  body.nk-editorial-page .site-header,
+  body.nk-editorial-page .nk-header,
+  body.student-center-page .site-header {
+    margin: 0 !important;
+    font-size: 16px !important;
+    line-height: 1.2 !important;
+  }
+
+  body.nk-editorial-home .site-header .header-inner,
+  body.nk-editorial-page .site-header .header-inner,
+  body.nk-editorial-page .nk-header .nk-header-in,
+  body.student-center-page .site-header .header-inner {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 10px 14px !important;
+    min-height: 0 !important;
+    gap: 8px 10px !important;
+  }
+
+  body.nk-editorial-home .site-header .brand,
+  body.nk-editorial-page .site-header .brand,
+  body.nk-editorial-page .nk-header .nk-brand,
+  body.student-center-page .site-header .brand {
+    min-width: 0 !important;
+    gap: 10px !important;
+    flex: 0 1 auto !important;
+  }
+
+  body.nk-editorial-home .brand > span,
+  body.nk-editorial-page .brand > span,
+  body.nk-editorial-page .nk-brand > span {
+    display: block;
+    min-width: 0;
+    line-height: 1.2;
+  }
+
+  body.nk-editorial-home .brand img,
+  body.nk-editorial-home .brand-mark,
+  body.nk-editorial-page .brand img,
+  body.nk-editorial-page .brand-mark,
+  body.nk-editorial-page .nk-brand img,
+  body.student-center-page .site-header .brand-mark,
+  body.student-help-redesign .site-header .brand img.brand-mark {
+    width: 34px !important;
+    height: 34px !important;
+    flex: 0 0 34px !important;
+  }
+
+  body.nk-editorial-home .brand strong,
+  body.nk-editorial-page .brand strong,
+  body.nk-editorial-page .nk-brand strong {
+    font-size: 16px !important;
+    line-height: 1.25 !important;
+    white-space: nowrap !important;
+  }
+
+  body.nk-editorial-home .brand small,
+  body.nk-editorial-page .brand small,
+  body.nk-editorial-page .nk-brand small {
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: none !important;
+    white-space: nowrap !important;
+  }
+
+  body.nk-editorial-home .site-header .student-header-cta,
+  body.nk-editorial-page .site-header .student-header-cta,
+  body.nk-editorial-page .nk-header .nk-head-action,
+  body.student-center-page .site-header .student-header-cta {
+    min-height: 36px !important;
+    padding: 6px 12px !important;
+    font-size: 13px !important;
+    line-height: 1.2 !important;
+    border-radius: 999px !important;
+    margin-left: auto !important;
+    gap: 6px !important;
+  }
+
+  /* Unified equal-spacing single-row mobile nav (beats student-center.css & campus-responsive-fix.css specificity) */
+  body.nk-editorial-home .site-header .nk-nav,
+  body.nk-editorial-page .site-header .nk-nav,
+  body.nk-editorial-page .nk-header .nk-nav,
+  body.student-center-page .site-header .nk-nav {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 2px !important;
+    width: 100% !important;
+    padding: 2px 0 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  body.nk-editorial-home .site-header .nk-nav .nk-dropdown,
+  body.nk-editorial-page .site-header .nk-nav .nk-dropdown,
+  body.nk-editorial-page .nk-header .nk-nav .nk-dropdown,
+  body.student-center-page .site-header .nk-nav .nk-dropdown {
+    flex: 0 0 auto !important;
+  }
+
+  body.nk-editorial-home .site-header .nk-nav > a:not([hidden]):not([data-feature-hidden]),
+  body.nk-editorial-home .site-header .nk-nav .nk-dropdown > button,
+  body.nk-editorial-page .site-header .nk-nav > a:not([hidden]):not([data-feature-hidden]),
+  body.nk-editorial-page .site-header .nk-nav .nk-dropdown > button,
+  body.nk-editorial-page .nk-header .nk-nav > a:not([hidden]):not([data-feature-hidden]),
+  body.nk-editorial-page .nk-header .nk-nav .nk-dropdown > button,
+  body.student-center-page .site-header .nk-nav > a:not([hidden]):not([data-feature-hidden]),
+  body.student-center-page .site-header .nk-nav .nk-dropdown > button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: auto !important;
+    flex: 0 0 auto !important;
+    min-height: 36px !important;
+    padding: 6px 5px !important;
+    font-size: clamp(12px, 3.2vw, 13.5px) !important;
+    line-height: 1.3 !important;
+    gap: 2px !important;
+    white-space: nowrap !important;
+  }
+
+  body.nk-editorial-home .nk-nav .nk-dropdown-menu,
+  body.nk-editorial-page .nk-nav .nk-dropdown-menu {
+    position: absolute !important;
+    top: calc(100% + 4px) !important;
+    left: 0 !important;
+    right: auto !important;
+    min-width: 140px !important;
+    max-width: calc(100vw - 28px) !important;
+  }
+
+  body.nk-editorial-home .nk-nav .nk-dropdown:nth-of-type(n + 3) .nk-dropdown-menu,
+  body.nk-editorial-home .nk-nav .nk-dropdown:last-child .nk-dropdown-menu,
+  body.nk-editorial-page .nk-nav .nk-dropdown:nth-of-type(n + 3) .nk-dropdown-menu,
+  body.nk-editorial-page .nk-nav .nk-dropdown:last-child .nk-dropdown-menu {
+    left: auto !important;
+    right: 0 !important;
+  }
+
+  body.nk-editorial-page .nk-container > *,
+  body.nk-editorial-page .campus-content > *,
+  body.nk-editorial-page .campus-hero-v2 > * {
+    min-width: 0;
+  }
+
+  /* PDF #1 mobile fix: remove blank void above 情景训练 on small screens */
+  body.nk-editorial-home .portal-access-grid .home-photo-tile {
+    height: auto !important;
+    min-height: 0 !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    padding: 20px !important;
+  }
+
+  body.nk-editorial-home .portal-hero-gallery {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+
+  body.nk-editorial-home .portal-gallery-card,
+  body.nk-editorial-home .portal-gallery-dorm {
+    height: auto !important;
+    aspect-ratio: 16 / 10 !important;
+    border-radius: 16px !important;
+  }
+
+  body.nk-editorial-home .portal-section-title {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+  }
+
+  body.nk-editorial-home .portal-section-title > p {
+    white-space: normal !important;
+  }
+
+  /* Eliminate double horizontal shrinkage on mobile quiz/tasks/scenarios and unify 12px side gutters */
+  body.nk-editorial-page .nk-container,
+  body.nk-editorial-page .portal-container,
+  body.knowledge-help-preview main,
+  body.student-help-redesign main {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 14px 12px 36px !important;
+  }
+
+  body.nk-editorial-page .nk-section-masthead,
+  body.nk-editorial-page .knowledge-workspace,
+  body.nk-editorial-page .scenario-studio {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-inline: 0 !important;
+    padding-inline: 0 !important;
+  }
+
+  body.nk-editorial-page .nk-section-masthead {
+    padding: 18px 16px !important;
+    margin-bottom: 16px !important;
+  }
+
+  body.layout-quiz .varied-photo {
+    height: 120px !important;
+  }
+
+  body.nk-editorial-page .knowledge-workspace .quiz-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 16px 14px !important;
+    gap: 12px !important;
+  }
+
+  body.nk-editorial-page .knowledge-workspace .quiz-card h3 {
+    font-size: 17px !important;
+    line-height: 1.55 !important;
+  }
+
+  body.nk-editorial-page .knowledge-workspace .quiz-option {
+    padding: 11px 12px !important;
+    gap: 8px !important;
+    font-size: 14px !important;
+    line-height: 1.55 !important;
+  }
+
+  body.nk-editorial-page .quiz-meta {
+    gap: 6px 8px !important;
+  }
+
+  body.nk-editorial-page #quizProgress {
+    font-size: 12.5px !important;
+  }
+
+  body.nk-editorial-page #quizScore {
+    font-size: 12px !important;
+    padding: 2px 8px !important;
+  }
+
+  body.nk-editorial-page .quiz-card #nextQuestion {
+    width: 100% !important;
+  }
+
+  body.nk-editorial-page #contentReset {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+  }
+
+  body.nk-editorial-home .site-footer,
+  body.nk-editorial-page .nk-footer,
+  body.nk-editorial-page .site-footer {
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 6px !important;
+  }
+}
+
+@media (max-width: 440px) {
+  body.nk-editorial-home .brand small,
+  body.nk-editorial-page .brand small,
+  body.nk-editorial-page .nk-brand small {
+    display: none !important;
+  }
+}
+
+@media (max-width: 400px) {
+  body.nk-editorial-home .nk-nav .nk-dropdown > button > span,
+  body.nk-editorial-page .nk-nav .nk-dropdown > button > span {
+    display: none !important;
+  }
+}

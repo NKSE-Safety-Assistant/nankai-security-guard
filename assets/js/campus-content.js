@@ -14,7 +14,7 @@
     const article = node('article','campus-content-card');
     const top = node('div','campus-card-top');
     const icon = node('span','campus-category-icon',icons[item.category] || '安'); icon.setAttribute('aria-hidden','true');
-    const labels = node('div','campus-card-tags'); labels.append(node('span','campus-tag',item.category),node('span','campus-tag subdued',kind==='activity' ? item.status : item.recordType));
+    const labels = node('div','campus-card-tags'); labels.append(node('span','campus-tag',item.category),node('span','campus-tag subdued',kind==='activity' ? (item.status === '待核实' ? '以官方通知为准' : item.status) : item.recordType));
     top.append(icon,labels); article.append(top);
     const h=node('h2','',item.title);article.append(h);
     const meta=node('div','campus-card-meta'); meta.append(node('span','',`发布：${item.publishedAt}`));
@@ -60,7 +60,7 @@
       $('contentCategories').textContent=domains.length;
       root.querySelectorAll('[data-domain-count]').forEach(el=>el.textContent=data.filter(x=>x.category===el.dataset.domainCount).length+' 条');
       filters();render();
-    }catch(e){result.textContent='内容暂时无法加载，请刷新页面重试。';list.replaceChildren(node('p','campus-empty','请使用项目的 Node.js 服务启动平台；如数据库模式已开启，请检查数据库连接。'));}
+    }catch(e){result.textContent='内容暂时无法加载，请刷新页面重试。';list.replaceChildren(node('p','campus-empty','内容暂时无法加载，请稍后刷新页面重试。'));}
   }
   [search,category,type,year,sort].forEach(el=>el.addEventListener(el===search?'input':'change',()=>{page=1;render();}));
   $('contentReset').addEventListener('click',()=>{search.value=category.value=type.value=year.value='';sort.value='new';page=1;render();});

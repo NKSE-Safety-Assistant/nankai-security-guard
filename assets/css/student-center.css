@@ -1295,7 +1295,6 @@ body.student-center-page {
 @media (max-width: 760px) {
   body.student-center-page {
     font-size: 16px;
-    padding-bottom: 74px;
   }
   .student-center-page .brand-mark {
     flex-basis: 50px;
@@ -1700,17 +1699,7 @@ body.student-center-page {
     font-size: 11px;
   }
   .student-mobile-nav {
-    position: fixed;
-    z-index: 120;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    background: #ffffffef;
-    backdrop-filter: blur(16px);
-    border-top: 1px solid #e6ddea;
-    padding: 8px 8px max(8px, env(safe-area-inset-bottom));
+    display: none;
   }
   .student-mobile-nav > a {
     display: flex;

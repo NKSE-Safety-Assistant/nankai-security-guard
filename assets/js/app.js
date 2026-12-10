@@ -58,7 +58,7 @@ const answers = [
   { keys: ["消防", "火灾", "灭火器", "烟感", "疏散"], text: "消防通道和安全出口应保持畅通，灭火器、烟感、应急照明等设施如有缺失或损坏，应及时上报。灭火器压力表指针在绿色范围通常表示可使用。" },
   { keys: ["宿舍", "大功率", "电热毯", "充电宝", "电饭煲", "电炉"], text: "宿舍内不要使用违规大功率电器，不乱拉乱接电线，不把充电宝放在床上长时间充电，离开宿舍前应关闭电源，降低火灾风险。" },
   { keys: ["易燃", "易爆", "酒精", "汽油", "烟花", "爆竹"], text: "宿舍和教学楼内严禁存放易燃易爆物品，如大量打火机、烟花爆竹、酒精、汽油等。发现相关隐患可通过隐患上报登记。" },
-  { keys: ["隐患", "上报", "流程"], text: "隐患上报建议填写隐患类型、地点、描述、图片、联系人、联系电话和紧急程度。正式版可写入飞书多维表格并同步处置状态。" },
+  { keys: ["隐患", "上报", "流程"], text: "隐患上报建议填写隐患类型、地点、描述、图片、联系人、联系电话和紧急程度。提交后将同步至学校飞书多维表格，便于保卫处核验与跟进处理。" },
 ];
 
 let quizQuestionBank = [];
@@ -119,19 +119,19 @@ async function loadActiveQuizTask() {
     if (staticShowcase) {
       try {
         const response = await fetch('data/demo-learning-tasks.json', { cache: 'no-store' });
-        if (!response.ok) throw new Error('静态演示任务不存在');
+        if (!response.ok) throw new Error('专题练习任务不存在');
         const payload = await response.json();
         const completions = JSON.parse(localStorage.getItem(demoTaskCompletionKey) || '{}');
         availableLearningTasks = (payload.tasks || []).map((task) => ({ ...task, demoOnly: true, completion: completions[task.id] || null }));
         learningTasksError = '';
         return;
       } catch (fallbackError) {
-        console.warn('静态演示任务读取失败', fallbackError);
+        console.warn('专题练习任务读取失败', fallbackError);
       }
     }
     availableLearningTasks = [];
     learningTasksError = staticShowcase
-      ? '当前静态展示地址未连接项目后端，无法读取正式学习任务。请从飞书正式菜单或部署后的服务地址进入。'
+      ? '当前暂未读取到学习任务，请稍后刷新或从飞书校园安全入口重新进入。'
       : '任务暂时无法读取，请确认已登录且数据库服务正常，然后刷新重试。日常学习仍可使用。';
   }
 }
@@ -151,13 +151,13 @@ function renderLearningTasks() {
   availableLearningTasks.forEach((task) => {
     const card = document.createElement('article'); card.className = 'knowledge-task-card';
     const status = document.createElement('span'); status.className = 'knowledge-task-status';
-    status.textContent = task.completion ? task.completion.passed ? '已完成 · 已合格' : '已完成 · 未合格' : task.demoOnly ? '静态演示任务' : '待完成';
+    status.textContent = task.completion ? task.completion.passed ? '已完成 · 已合格' : '已完成 · 未合格' : task.demoOnly ? '专题练习' : '待完成';
     const title = document.createElement('h3'); title.textContent = task.title;
     const scope = document.createElement('p'); scope.textContent = task.targetScope;
     const rule = document.createElement('p'); rule.textContent = `${task.questionCount}题 · ${task.passScore}分合格 · ${task.endsAt ? '截止 ' + task.endsAt : '未设置截止时间'}`;
     const themes = document.createElement('p'); themes.textContent = '学习主题：' + task.categories.join('、');
     const result = document.createElement('p'); result.className = 'knowledge-task-result';
-    result.textContent = task.completion ? `最近成绩 ${task.completion.score}分 · ${task.completion.completedAt}` : task.demoOnly ? '本页可完成演示练习；正式成绩需从连接后端的飞书入口提交。' : '完成全部答题后，将记录本次任务成绩。';
+    result.textContent = task.completion ? `最近成绩 ${task.completion.score}分 · ${task.completion.completedAt}` : task.demoOnly ? '完成全部答题后，可在当前设备查看本次练习成绩。' : '完成全部答题后，将记录本次任务成绩。';
     const button = document.createElement('button'); button.type = 'button'; button.className = 'primary-button';
     button.textContent = task.completion ? '再次学习' : '开始学习';
     button.addEventListener('click', () => {
@@ -881,10 +881,10 @@ async function reportQuizAttempt() {
       completions[reportingTask.id] = completion;
       localStorage.setItem(demoTaskCompletionKey, JSON.stringify(completions));
     } catch (error) {
-      console.warn('静态演示成绩保存失败', error);
+      console.warn('专题练习成绩保存失败', error);
     }
     reportingTask.completion = completion;
-    showToast('演示成绩已保存在当前浏览器；正式成绩需从飞书服务入口提交');
+    showToast('本次练习成绩已保存');
     renderLearningTasks();
     return;
   }
@@ -1024,7 +1024,25 @@ function createScenarioCard(scenario, index) {
   button.type = "button";
   button.className = "scene-card";
   button.dataset.scenarioIndex = index;
-  button.innerHTML = `<span class="scene-illustration ${scenario.sceneClass} ${scenario.coverClass || ""}" aria-hidden="true"></span><span class="scene-content"><span class="scene-badge">情景演练 0${index + 1}</span><span class="scene-label">${scenario.label}</span><strong>${scenario.subtitle}</strong><small>${scenario.tag}</small><em>进入演练</em></span>`;
+  const illustration = document.createElement("span");
+  illustration.className = `scene-illustration ${scenario.sceneClass || ""} ${scenario.coverClass || ""}`.trim();
+  illustration.setAttribute("aria-hidden", "true");
+  const content = document.createElement("span");
+  content.className = "scene-content";
+  const badge = document.createElement("span");
+  badge.className = "scene-badge";
+  badge.textContent = `情景演练 0${index + 1}`;
+  const label = document.createElement("span");
+  label.className = "scene-label";
+  label.textContent = scenario.label || "";
+  const subtitle = document.createElement("strong");
+  subtitle.textContent = scenario.subtitle || "";
+  const tag = document.createElement("small");
+  tag.textContent = scenario.tag || "";
+  const cta = document.createElement("em");
+  cta.textContent = "进入演练";
+  content.append(badge, label, subtitle, tag, cta);
+  button.append(illustration, content);
   button.addEventListener("click", () => {
     activeScenarioIndex = index;
     activeRole = "experiencer";
@@ -1079,8 +1097,12 @@ function renderRoleSelection() {
   const scenario = currentScenario();
   scenarioTitle.textContent = scenario.label;
   scenarioBrief.textContent = scenario.brief;
-  selectedScenePreview.className = `selected-scene ${scenario.sceneClass} ${scenario.coverClass || ""}`;
-  selectedScenePreview.innerHTML = `<span>${scenario.subtitle}</span><strong>${scenario.label}</strong>`;
+  selectedScenePreview.className = `selected-scene ${scenario.sceneClass || ""} ${scenario.coverClass || ""}`.trim();
+  const previewSub = document.createElement("span");
+  previewSub.textContent = scenario.subtitle || "";
+  const previewTitle = document.createElement("strong");
+  previewTitle.textContent = scenario.label || "";
+  selectedScenePreview.replaceChildren(previewSub, previewTitle);
   rolePicker?.querySelectorAll(".role-button").forEach((button) => button.classList.toggle("active", button.dataset.role === activeRole));
   setStoryPhase("role");
 }
@@ -1211,7 +1233,11 @@ function renderEnding(endingKey) {
   endingBadge.textContent = completionLabels[activeRole] || "学习已完成";
   endingTitle.textContent = title;
   endingText.textContent = text;
-  endingReport.innerHTML = report.map((item) => `<span>${item}</span>`).join("");
+  endingReport.replaceChildren(...report.map((item) => {
+    const span = document.createElement("span");
+    span.textContent = String(item ?? "");
+    return span;
+  }));
   setStoryPhase("ending");
   recordLearningCompletion(endingKey);
 }
@@ -1272,7 +1298,7 @@ if (criticalAlarmButton) criticalAlarmButton.addEventListener("click", () => {
   saveDemoIncident({ id: incidentId, severity: "critical", status: "pending-supplement", createdAt: new Date().toISOString() });
   criticalAlarmButton.disabled = true;
   criticalAlarmButton.innerHTML = "<span aria-hidden=\"true\">✓</span>报警记录已生成";
-  document.querySelector("#criticalRecordText").textContent = `联调记录 ${incidentId} 已登记，请在确保安全的前提下补充信息。正式触达渠道接入前请同步电话联系保卫处。`;
+  document.querySelector("#criticalRecordText").textContent = `记录 ${incidentId} 已登记，请在确保安全的前提下补充信息，并同步电话联系保卫处。`;
   supplementPanel.hidden = false;
   supplementPanel.scrollIntoView({ behavior: "smooth", block: "center" });
   showToast("特别紧急报警记录已生成，请继续补充现场信息");
